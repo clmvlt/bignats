@@ -81,7 +81,7 @@
 .header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px 10px; }
 .header h1 { font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
 .header p { color: var(--fg-soft); font-size: 13px; }
-.header > div:first-child { flex: 1; min-width: 0; }
+.header > div:first-child { flex: 1; min-width: min(160px, 100%); }
 .tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--border); }
 .tabs button { padding: 8px 12px; border: 0; border-bottom: 3px solid transparent; background: none; cursor: pointer; color: var(--fg-soft); }
 .tabs button:hover { color: var(--fg); }

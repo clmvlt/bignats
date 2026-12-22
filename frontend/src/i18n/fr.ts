@@ -31,8 +31,8 @@ export const t = {
 	fields: {
 		name: 'Nom', description: 'Description', subjects: 'Subjects',
 		essential: 'Essentiel', general: 'Général', limits: 'Limites', protection: 'Protection', advanced: 'Options avancées', metadata: 'Métadonnées',
-		nameHelp: 'Sans espace ni point, et sans les caractères * > / \\', nameExample: 'Ex. : CommandesAtelier', consumerExample: 'Ex. : FacturationAtelier', bucketExample: 'Ex. : ReglagesAtelier',
-		subjectsHelp: 'Jokers acceptés : * pour un segment, > pour toute la suite.', subjectExample: 'Ex. : commandes.nouvelles',
+		nameExample: 'Ex. : CommandesAtelier', consumerExample: 'Ex. : FacturationAtelier', bucketExample: 'Ex. : ReglagesAtelier',
+		subjectExample: 'Ex. : commandes.nouvelles',
 		metadataHelp: 'Une paire cle=valeur par ligne.', bucketHelp: 'Lettres, chiffres, tiret et tiret bas.',
 		storage: 'Stockage', storageFile: 'Fichier', storageMemory: 'Mémoire', replicas: 'Réplicas',
 		retention: 'Rétention', retentionLimits: 'Selon les limites', retentionInterest: "Tant qu'un consumer est intéressé", retentionWork: "File de travail (jusqu'à l'acquittement)",
@@ -128,7 +128,7 @@ export const t = {
 	},
 	publish: {
 		title: 'Publier un message', subject: 'Subject', headers: 'En-têtes', headersHelp: 'Un par ligne : Nom: valeur', payload: 'Contenu', send: 'Publier', request: 'Demander une réponse',
-		timeout: 'Délai (ms)', sent: (n: string) => `Message publié sur ${n}`, sendFailed: "Le message n'a pas été publié", requestFailed: 'Pas de réponse', reply: 'Réponse',
+		sent: (n: string) => `Message publié sur ${n}`, sendFailed: "Le message n'a pas été publié", requestFailed: 'Pas de réponse', reply: 'Réponse',
 		badHeader: (line: string) => `En-tête invalide : ${line}`, again: 'Reprendre dans le formulaire',
 		binary: 'Ce contenu est binaire : il sera envoyé tel quel. Le subject et les en-têtes peuvent être modifiés.',
 	},

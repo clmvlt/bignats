@@ -61,7 +61,7 @@ export function ConnectionForm({ connection, onSaved, onClose }: { connection?: 
 			footer={<Button variant="primary" busy={save.isPending} disabled={!ready} onClick={() => save.mutate()}>{connection ? t.common.save : t.common.create}</Button>}>
 			<section className={css.section}>
 				<h3>{t.fields.general}</h3>
-				<div className={css.grid2}>
+				<div className={css.stacked}>
 					<Field label={t.fields.name}><Input autoFocus={!connection} value={draft.name} onChange={e => set({ name: e.target.value })} /></Field>
 					<Field label={c.hosts} help={c.hostsHelp}><Textarea rows={2} value={hosts} onChange={e => setHosts(e.target.value)} /></Field>
 					<Field label={c.inbox} help={c.inboxHelp}><Input value={draft.inbox_prefix} onChange={e => set({ inbox_prefix: e.target.value })} /></Field>

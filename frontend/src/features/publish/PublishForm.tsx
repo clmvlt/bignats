@@ -12,6 +12,9 @@ import { useAction } from '@/lib/query'
 import { Button, css, Field, Input, Textarea } from '@/ui'
 import { MSG_FORMAT, toPayload } from '@/utils/editor'
 
+/** Attente d'une réponse, en millisecondes. */
+const REPLY_TIMEOUT = 5000
+
 interface Props {
 	conn: string
 	subject?: string
@@ -30,7 +33,6 @@ export function PublishForm({ conn, subject: initial = '', from, fromFormat, onS
 	const original = from?.payload ?? ''
 	const [text, setText] = useState(() => editableText(original, format))
 	const [touched, setTouched] = useState(false)
-	const [timeout, setTimeout] = useSaved('requestTimeout', '2000')
 	const [reply, setReply] = useState<Message | null>(null)
 
 	const changeFormat = (next: MSG_FORMAT) => {
@@ -46,7 +48,7 @@ export function PublishForm({ conn, subject: initial = '', from, fromFormat, onS
 		return { subject: subject.trim(), payload, headers: parseHeaders(headers) }
 	}
 	const publish = useAction(async () => api.publish(conn, message()), { done: () => t.publish.sent(subject.trim()), failed: t.publish.sendFailed, onSuccess: onSent })
-	const request = useAction(async () => api.request(conn, message(), Number(timeout) || 2000), { failed: t.publish.requestFailed, onSuccess: r => { setReply(r); onSent?.() } })
+	const request = useAction(async () => api.request(conn, message(), REPLY_TIMEOUT), { failed: t.publish.requestFailed, onSuccess: r => { setReply(r); onSent?.() } })
 	const ready = !!subject.trim()
 
 	return (
@@ -61,7 +63,6 @@ export function PublishForm({ conn, subject: initial = '', from, fromFormat, onS
 			<div className={css.inline}>
 				<Button variant="primary" icon={Send} busy={publish.isPending} disabled={!ready} onClick={() => publish.mutate()}>{t.publish.send}</Button>
 				<Button icon={Reply} busy={request.isPending} disabled={!ready} onClick={() => { setReply(null); request.mutate() }}>{t.publish.request}</Button>
-				<Input style={{ width: 90 }} type="number" min={1} title={t.publish.timeout} aria-label={t.publish.timeout} value={timeout} onChange={e => setTimeout(e.target.value)} />
 			</div>
 			{reply && <div className={css.section} style={{ flex: '1 0 200px' }}><h3>{t.publish.reply}</h3><PayloadView payload={reply.payload} subject={reply.subject} format={MSG_FORMAT.JSON} /></div>}
 		</>

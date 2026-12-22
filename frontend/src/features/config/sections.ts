@@ -16,8 +16,8 @@ export const newStream: Config = {
 }
 export const streamSections: ConfigSection[] = [
 	{ title: f.essential, stacked: true, fields: [
-		{ key: 'name', label: f.name, kind: 'name', createOnly: true, help: f.nameHelp, placeholder: f.nameExample },
-		{ key: 'subjects', label: f.subjects, kind: 'subjects', help: f.subjectsHelp, placeholder: f.subjectExample },
+		{ key: 'name', label: f.name, kind: 'name', createOnly: true, placeholder: f.nameExample },
+		{ key: 'subjects', label: f.subjects, kind: 'subjects', placeholder: f.subjectExample },
 	] },
 	{ title: f.general, fields: [
 		description,
@@ -54,7 +54,7 @@ export const newConsumer: Config = { durable_name: '', deliver_policy: 'all', ac
 const isPush = (c: Config) => !!c.deliver_subject
 export const consumerSections: ConfigSection[] = [
 	{ title: f.general, fields: [
-		{ key: 'durable_name', label: f.name, kind: 'name', createOnly: true, help: f.nameHelp, placeholder: f.consumerExample },
+		{ key: 'durable_name', label: f.name, kind: 'name', createOnly: true, placeholder: f.consumerExample },
 		description,
 		{ key: 'filter_subject', label: f.filterSubject, kind: 'text', showIf: c => !(c.filter_subjects as string[] | undefined)?.length },
 		{ key: 'filter_subjects', label: f.filterSubjects, kind: 'subjects', placeholder: f.subjectExample, showIf: c => !c.filter_subject },
