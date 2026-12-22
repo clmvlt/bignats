@@ -45,3 +45,4 @@ cddlschemas/*
 !cddlschemas/.gitkeep
 logs.log
 frontend/wailsjs
+frontend/package.json.md5

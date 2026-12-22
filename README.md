@@ -1,75 +1,67 @@
-<p align="center">
-  <img width=200px src=https://github.com/nats-nui/nui/assets/22039194/626b87c8-66ba-433c-8785-dc934b61cbe2" alt="NATS WebUI Logo"/> 
-</p>
+# Bignats
 
-# NUI
----
-#### Free and Open Source NATS management GUI.
-Easily manage your NATS core, streams and buckets, both from Desktop App or Web interface!
+Client graphique pour [NATS](https://nats.io), en français, aux couleurs de Bigard. Bignats est un fork de [nats-nui](https://github.com/teamcodeme/nats-nui) dont l'interface a été entièrement refaite.
 
-<p align="center">
-  <img width=650px src="https://github.com/nats-nui/nui/assets/22039194/9a0221e4-b63c-4964-ad89-1fd6d9d54424" alt="NATS WebUI Logo"/> 
-</p>
+## Ce que fait l'app
 
+- **Streams** : création, configuration, purge avec aperçu du nombre de messages concernés, suppression.
+- **Messages** : filtre par subject, séquence ou date ; lecture en JSON, texte, hexadécimal, base64, Protobuf et CBOR ; comparaison ; suppression d'un ou de plusieurs messages.
+- **Consumers** : création, modification, pause et reprise.
+- **Messages en direct** : abonnements, publication, requête et réponse.
+- **Clé-valeur** : clés, historique, modification, suppression et purge.
+- **Object store** : envoi, téléchargement, métadonnées et suppression de fichiers.
+- **Connexions** : authentification, TLS, import des contextes du CLI NATS, métriques du serveur et liste des clients.
 
+Thèmes clair et sombre.
 
-### Features :factory:
+## Installer
 
-- Core NATS Pub/Sub: view and send NATS messages
-- Request / reply: send requests and easily view related response
-- Multiple format visualization (text, json, hex, protobuf, cbor and much more supported)
-- Streams management: view, create adn tweak stream configs
-- Stream messages: view, filter and operate with stream messages
-- Stream operations like purge and message deletion
-- KV Store management: View and create KV buckets
-- KV entries: view, filter and edit entries
-- KV entries history: acces each entry history to see past updates / deletes
----
-### UI :computer:
+Les fichiers sont dans la page [Releases](https://github.com/clmvlt/bignats/releases), pour Windows 64 bits :
 
-- Multiple parallel connection allowed at the same time
-- Card stack UI to manage the workspace as needed
+| Fichier | Usage |
+|---|---|
+| `bignats-…-windows-installer.exe` | Installe l'app et ses raccourcis |
+| `bignats-…-windows-portable.exe` | Se lance directement |
+| `SHA256SUMS` | Empreintes des deux fichiers |
 
----
-### Coming soon...or later 😸
+Les exécutables ne sont pas signés. Au premier lancement, Windows SmartScreen affiche donc un avertissement : **Informations complémentaires**, puis **Exécuter quand même**. Pour vérifier un fichier avant de l'ouvrir, comparez le résultat de cette commande à `SHA256SUMS` :
 
-- Streams backup / restore
-- Advanced stream and KV Stores operations
-- Server info and metrics
-
----
-# Get Started 🚀
-- Try the [Live Demo](https://natsnui.app/demo/).
-- [Download](https://natsnui.app/downloads/) Desktop app or deploy with [Docker](https://natsnui.app/downloads/#deploying-with-docker) or [Helm](https://github.com/nats-nui/k8s) (Experimental).
-
-#### macOS Desktop App Installation tweak
-- Right-click the PKG and select **Open** (to bypass macOS quarantine, [see Apple documentation](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac)).
-- If the app installs to`/Users/runner/work/nui/nui/build/bin/nui-app.app`, move it to your **Applications** folder.
----
-
-# Schema handling
-- **[Protobuf Message Guide](internal/schemas/PROTOBUF_USAGE.md)** - How to decode protobuf messages with your own schemas
-- **[CBOR + CDDL Message Guide](internal/schemas/CDDL_USAGE.md)** — Read and send CBOR with optional CDDL schemas
-
-# Build and run Locally
-The projects uses Go and Wails.io as to run the BE and React on Vite on FE.
-
-### Prerequisites
-- Go 1.21
-- Node 22
-- Wails.io
-
-To build and run the project locally:
-
-#### web app
+```powershell
+Get-FileHash .\bignats-*.exe
 ```
-npm install
-make dev-web
-```
-starts the application in web mode, using the `db` dir as persistent data directory
 
-#### desktop app
-```
-make dev
-```
-starts wails in development mode, building the application based on the underlying operating system
+## Sécurité
+
+L'app de bureau écoute sur `127.0.0.1:31411` et n'accepte que ses propres pages. Les identifiants NATS sont enregistrés sur votre poste, sans chiffrement.
+
+Le serveur web (`cmd/server`) écoute lui aussi en local. L'option `--host` l'ouvre au réseau : toute personne qui l'atteint peut alors lire les identifiants enregistrés. Placez-le derrière une authentification.
+
+## Développer
+
+Il faut Go 1.26 ou plus récent et Node 22. [Wails](https://wails.io) est figé dans `tools/go.mod` : rien d'autre à installer. Fermez `wails dev` avant de construire, sinon `node_modules` reste verrouillé.
+
+| Commande | Effet |
+|---|---|
+| `go tool -modfile=tools/go.mod wails dev` | Lance l'app avec rechargement automatique |
+| `go tool -modfile=tools/go.mod wails build` | Produit `build/bin/bignats.exe` |
+| `go test ./...` | Teste le backend ; demande d'avoir construit le frontend une fois |
+| `npm test` (dans `frontend`) | Teste le frontend |
+| `npm run typecheck` (dans `frontend`) | Vérifie les types |
+
+Organisation du code :
+
+- `internal/` : API Go (connexions, streams, clé-valeur, object store, WebSocket).
+- `frontend/src/features/` : un dossier par domaine.
+- `frontend/src/ui/` : composants communs, couleurs et mesures.
+- `frontend/src/i18n/fr.ts` : tous les textes.
+- `frontend/src/assets/brand/` : logo ; voir le [mode d'emploi](frontend/src/assets/brand/LISEZMOI.md).
+
+Guides des schémas (en anglais) : [Protobuf](internal/schemas/PROTOBUF_USAGE.md), [CBOR et CDDL](internal/schemas/CDDL_USAGE.md).
+
+## Publier une version
+
+Un tag `v1.2.3` poussé sur GitHub relance les tests, construit les deux exécutables et crée la release.
+
+## Licence
+
+Domaine public ([Unlicense](LICENSE)), comme nats-nui, dont Bignats conserve l'historique. Le nom et le logo Bigard appartiennent à leur propriétaire et ne sont pas couverts par cette licence.

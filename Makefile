@@ -1,13 +1,15 @@
+WAILS = go tool -modfile=tools/go.mod wails
+
 .PHONY: dev dev-web build test
 
 dev:
-	wails dev --appargs "--db-path=db --log-output=logs.log"
+	$(WAILS) dev --appargs "--db-path=db --log-output=logs.log"
 
 dev-web:
 	npm --prefix frontend run build && go run ./cmd/server --db-path=db --cddl-schemas-path=./tests/cddlschemas/default
 
 build:
-	wails build
+	$(WAILS) build
 
 test:
 	go test ./...
