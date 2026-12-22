@@ -15,7 +15,8 @@ export const t = {
 	app: {
 		name: 'Bignats', tagline: 'Vos messages NATS, bien préparés.',
 		connections: 'Connexions', live: 'Messages en direct', streams: 'Streams', kv: 'Clé-valeur', objects: 'Object store',
-		journal: 'Journal', settings: 'Réglages', about: 'À propos', home: 'Accueil', openTabs: 'Onglets ouverts', navigation: 'Navigation',
+		journal: 'Journal', settings: 'Réglages', about: 'À propos', home: 'Accueil', splitRight: "Afficher l'onglet à droite", splitBottom: "Afficher l'onglet en bas", navigation: 'Navigation',
+		moveStart: (name: string) => `Déplacement de l'onglet ${name}. Flèches pour choisir la place, Entrée pour valider, Échap pour annuler.`, moveTarget: (n: number, total: number) => `Place ${n} sur ${total}`, moveDone: 'Onglet déplacé', moveCancelled: 'Déplacement annulé',
 		closeTab: (name: string) => `Fermer l'onglet ${name}`,
 		theme: { light: 'Thème clair', dark: 'Thème sombre', system: 'Thème du système' },
 		crashed: "Cet écran a rencontré une erreur",

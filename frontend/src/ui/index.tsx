@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, Copy, Loader2, Search, X, type LucideIcon } from 'lucide-react'
 import { Dialog as RDialog, Switch as RSwitch, Tabs as RTabs, Tooltip } from 'radix-ui'
-import { Children, useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { Children, useCallback, useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { create } from 'zustand'
 import { t } from '@/i18n/fr'
@@ -119,11 +119,27 @@ export function Tabs({ tabs, value, onChange }: { tabs: { id: string, label: str
 }
 
 /** Contenu principal et panneau de détail redimensionnable, côte à côte. */
+/** Sous cette largeur, le détail passe sous la liste ; sous cette hauteur, il la remplace tant qu'il est ouvert. */
+const STACKED = 620, TIGHT = 440
+
 export function Split({ id, children, detail, detailSize = 38 }: { id: string, children: ReactNode, detail?: ReactNode, detailSize?: number }) {
 	const open = Children.toArray(detail).length > 0
+	// deux onglets côte à côte peuvent afficher le même écran
+	const unique = `${id}-${useId()}`
+	const [fit, setFit] = useState<'wide' | 'stacked' | 'tight'>('wide')
+	const observe = useCallback((element: HTMLDivElement | null) => {
+		if (!element) return
+		const observer = new ResizeObserver(([entry]) => { 
+			const { width, height } = entry.contentRect
+			// une taille nulle signale un onglet masqué
+			if (width && height) setFit(width >= STACKED ? 'wide' : height >= TIGHT ? 'stacked' : 'tight')
+		})
+		observer.observe(element)
+		return () => observer.disconnect()
+	}, [])
 	return (
-		<Group id={id} className={css.split}>
-			<Panel id={`${id}-main`} minSize="30%"><div className={css.panel}>{children}</div></Panel>
+		<Group id={unique} elementRef={observe} orientation={fit === 'wide' ? 'horizontal' : 'vertical'} className={cx(css.split, open && fit === 'tight' && css.detailOnly)}>
+			<Panel id={`${id}-main`} minSize="25%"><div className={css.panel}>{children}</div></Panel>
 			{open && <Separator className={css.separator} aria-label={t.common.resize} />}
 			{open && <Panel id={`${id}-detail`} defaultSize={`${detailSize}%`} minSize="22%"><div className={css.panel}>{detail}</div></Panel>}
 		</Group>

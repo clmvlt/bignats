@@ -1,7 +1,10 @@
 .shell { height: 100%; display: flex; }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.panes { flex: 1; min-height: 0; }
-.pane { height: 100%; }
+.workspace { flex: 1; min-height: 0; }
+.fill { height: 100%; }
+.zone { height: 100%; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.panes { flex: 1; min-height: 0; background: var(--bg); }
+.pane { height: 100%; overflow: hidden; }
 .crash { padding: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 
 .sidebar { width: var(--side-width); flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 10px; background: var(--side-bg); color: var(--side-fg); }
@@ -23,18 +26,23 @@
 .dot[data-status='connecting'] { background: #f2b430; }
 .dot[data-status='disconnected'] { background: #231f20; }
 
-.tabbar { display: flex; flex-shrink: 0; height: 38px; overflow-x: auto; scrollbar-width: none; background: var(--bg-soft); border-bottom: 1px solid var(--border); }
-.tab { display: flex; align-items: center; flex-shrink: 0; max-width: 260px; border-right: 1px solid var(--border); border-top: 3px solid transparent; }
-.tab > button { border: 0; background: none; cursor: pointer; color: var(--fg-soft); }
-.tab > button:first-child { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 7px; padding: 0 2px 0 11px; white-space: nowrap; }
+.tabbar { display: flex; flex-shrink: 0; height: 38px; background: var(--bg-soft); border-bottom: 1px solid var(--border); }
+.tabbar:not(:has(.tab)) { display: none; }
+.tabList { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tab { display: flex; align-items: center; gap: 7px; flex-shrink: 0; max-width: 260px; padding: 0 6px 0 11px; border-right: 1px solid var(--border); border-top: 3px solid transparent; color: var(--fg-soft); white-space: nowrap; cursor: pointer; user-select: none; }
 .tab svg { flex-shrink: 0; }
 .tab span { overflow: hidden; text-overflow: ellipsis; }
 .tab small { max-width: 90px; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
 .tab:hover { background: var(--bg-hover); }
-.tabActive, .tabActive:hover { background: var(--bg); border-top-color: var(--red); }
-.tabActive > button:first-child { color: var(--fg); }
-.tab :focus-visible { outline-offset: -2px; }
-.tabClose { width: 22px; height: 22px; margin-right: 6px; padding: 0; display: grid; place-items: center; border-radius: 4px; }
+.tab[aria-selected='true'] { background: var(--bg); color: var(--fg); border-top-color: var(--border-strong); }
+.tab.tabActive { border-top-color: var(--red); }
+.tab:focus-visible, .tab :focus-visible { outline-offset: -2px; }
+.tabClose { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; flex-shrink: 0; border: 0; border-radius: 4px; background: none; color: var(--fg-soft); cursor: pointer; }
 .tabClose:hover { outline: 1px solid var(--accent-text); background: var(--bg-active); color: var(--accent-text); }
-
-
+.zoneButtons { display: flex; align-items: center; flex-shrink: 0; gap: 2px; padding: 0 4px; }
+.zoneSeparator { background: var(--border-strong); transition: background .12s; }
+.zoneSeparator[aria-orientation='vertical'] { width: 5px; }
+.zoneSeparator[aria-orientation='horizontal'] { height: 5px; }
+.zoneSeparator:hover, .zoneSeparator[data-separator='active'], .zoneSeparator:focus-visible { background: var(--red); outline: none; }
+.dropHere { background: var(--ring-red); border: 2px solid var(--red); border-radius: var(--radius); transition: inset .12s; }
+.dragged { padding: 6px 12px; border-radius: var(--radius); background: var(--bg); color: var(--fg); box-shadow: var(--shadow); }

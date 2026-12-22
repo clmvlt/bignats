@@ -1,5 +1,4 @@
-import { createContext, useContext } from 'react'
+import { useParentTabState } from 'react-resizable-panels'
 
 /** Vrai quand l'onglet qui contient le composant est affiché : les autres restent montés mais masqués. */
-export const TabActive = createContext(true)
-export const useTabActive = () => useContext(TabActive)
+export const useTabActive = () => useParentTabState()?.isVisible ?? true

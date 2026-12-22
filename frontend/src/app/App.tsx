@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Component, useEffect, useRef, type ReactNode } from 'react'
+import { Component, useEffect, type ReactNode } from 'react'
+import type { TabNode } from 'react-resizable-panels'
 import { connections } from '@/api'
 import { AboutView } from '@/features/app/AboutView'
 import { JournalView } from '@/features/app/JournalView'
@@ -19,11 +20,12 @@ import { messageOf, queryClient } from '@/lib/query'
 import { loadSchemas } from '@/lib/schemas'
 import { syncLinks } from '@/lib/socket'
 import { UiRoot } from '@/ui'
-import { TabActive } from './active'
+import { useTabActive } from './active'
 import css from './app.module.css'
+import { tabsOf, type Tab, type TabKind } from './layout'
 import { Sidebar } from './Sidebar'
-import { TabBar } from './TabBar'
-import { closeTabs, useTabs, type Tab, type TabKind } from './tabs'
+import { closeTabs, useTabs } from './tabs'
+import { TabWorkspace } from './TabWorkspace'
 
 function Screen({ kind, conn = '', name = '' }: Tab) {
 	switch (kind) {
@@ -60,24 +62,19 @@ class Boundary extends Component<{ children: ReactNode }, { error?: unknown }> {
 /** Type de données affiché par chaque écran, tel qu'il figure dans les clés de requête. */
 const DATA: Partial<Record<TabKind, string>> = { streams: 'streams', stream: 'streams', kv: 'kv', bucket: 'kv', objects: 'objects', store: 'objects' }
 
-function TabPane({ tab, active }: { tab: Tab, active: boolean }) {
-	// monté à la première visite, puis gardé : filtres et saisies survivent au changement d'onglet
-	const visited = useRef(active)
-	visited.current ||= active
+function TabContent({ tab }: { tab: Tab }) {
+	const active = useTabActive()
 	useEffect(() => {
 		if (active && tab.conn && DATA[tab.kind]) void queryClient.refetchQueries({ queryKey: [tab.conn, DATA[tab.kind]], type: 'active', stale: true })
 	}, [active, tab])
-	if (!visited.current) return null
-	return (
-		<section className={css.pane} hidden={!active}>
-			<TabActive.Provider value={active}><Boundary><Screen {...tab} /></Boundary></TabActive.Provider>
-		</section>
-	)
+	return <Boundary><Screen {...tab} /></Boundary>
 }
+const renderContent = (tab: TabNode<Tab>) => <TabContent tab={tab.data} />
+const renderEmpty = () => <ConnectionsView />
 
 export function App() {
 	const theme = useResolvedTheme()
-	const { tabs, active, expanded } = useTabs()
+	const { layout, expanded } = useTabs()
 	const known = useQuery({ queryKey: ['connections'], queryFn: connections.list }).data
 
 	useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
@@ -86,19 +83,15 @@ export function App() {
 		if (!known) return
 		const ids = known.map(c => c.id)
 		closeTabs(tab => !!tab.conn && !ids.includes(tab.conn))
-		syncLinks(ids.filter(id => expanded.includes(id) || tabs.some(tab => tab.conn === id)))
-	}, [known, tabs, expanded])
+		syncLinks(ids.filter(id => expanded.includes(id) || tabsOf(layout).some(tab => tab.data.conn === id)))
+	}, [known, layout, expanded])
 
 	return (
 		<UiRoot>
 			<div className={css.shell}>
 				<Sidebar connections={known ?? []} />
 				<main className={css.main}>
-					<TabBar connections={known ?? []} />
-					<div className={css.panes}>
-						{tabs.length === 0 && <section className={css.pane}><ConnectionsView /></section>}
-						{tabs.map(tab => <TabPane key={tab.id} tab={tab} active={tab.id === active} />)}
-					</div>
+					<TabWorkspace renderContent={renderContent} empty={renderEmpty} />
 				</main>
 			</div>
 		</UiRoot>

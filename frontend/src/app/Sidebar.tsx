@@ -7,7 +7,8 @@ import { useSessions } from '@/lib/socket'
 import { cx, Tip } from '@/ui'
 import css from './app.module.css'
 import { KINDS } from './kinds'
-import { openTab, tabId, toggleExpanded, useTabs, type TabKind } from './tabs'
+import { tabsOf, type TabKind } from './layout'
+import { openTab, toggleExpanded, useTabs } from './tabs'
 
 const SECTIONS: TabKind[] = ['live', 'streams', 'kv', 'objects']
 const PAGES: TabKind[] = ['journal', 'settings', 'about']
@@ -51,13 +52,13 @@ function ConnectionItem({ connection, active }: { connection: Connection, active
 }
 
 export function Sidebar({ connections }: { connections: Connection[] }) {
-	const active = useTabs(s => s.tabs.find(tab => tab.id === s.active))
+	const active = useTabs(s => tabsOf(s.layout).find(tab => tab.id === s.active))?.data
 	const theme = usePrefs(s => s.theme)
 	const ThemeIcon = THEME_ICON[theme]
 	return (
 		<nav className={css.sidebar} aria-label={t.app.navigation}>
 			<button type="button" className={css.brand} aria-label={`${t.app.name}, ${t.app.home}`} onClick={() => openTab('home')}><Logo /></button>
-			<NavItem kind="home" current={!active || active.id === tabId('home')} />
+			<NavItem kind="home" current={!active || active.kind === 'home'} />
 			<ul className={css.connections}>
 				{connections.map(c => <ConnectionItem key={c.id} connection={c} active={active} />)}
 			</ul>

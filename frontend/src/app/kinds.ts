@@ -1,6 +1,6 @@
 import { Beef, Database, FileBox, Home, KeyRound, Layers, Package, Radio, ScrollText, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import { t } from '@/i18n/fr'
-import type { TabKind } from './tabs'
+import type { TabKind } from './layout'
 
 export const KINDS: Record<TabKind, { icon: LucideIcon, label: string }> = {
 	home: { icon: Home, label: t.app.connections },
