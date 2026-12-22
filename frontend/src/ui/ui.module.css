@@ -77,7 +77,7 @@
 
 .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
 .spacer { flex: 1; }
-.page { container-type: inline-size; height: 100%; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.page { height: 100%; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px 10px; }
 .header h1 { font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
 .header p { color: var(--fg-soft); font-size: 13px; }
@@ -135,14 +135,6 @@
 .editor { flex: 1; min-height: 160px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .listEnd { padding: 10px; text-align: center; font-size: 12px; color: var(--fg-soft); }
 .inline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.columns { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--border); }
-.columns > .split { min-width: 0; }
-.aside { width: 320px; flex-shrink: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 14px; border-right: 1px solid var(--border); }
-.aside .pair .input { flex: 1; }
-.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.chips li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-left: 10px; border-radius: var(--radius); background: var(--bg-soft); }
-.chips li span { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 1100px) { .aside { width: 270px; } }
 .versions { display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow-y: auto; }
 .versions button { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 8px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; text-align: left; flex-shrink: 0; }
 .versions button:hover { background: var(--bg-hover); }
@@ -154,9 +146,5 @@
 .stat span, .stat small { font-size: 12px; color: var(--fg-soft); }
 .stat strong { font-size: 20px; font-variant-numeric: tabular-nums; }
 .prose { max-width: 640px; }
-
-/* zone étroite : les abonnements passent au-dessus des messages */
-@container (max-width: 720px) {
-	.columns { flex-direction: column; }
-	.aside { width: auto; max-height: 45%; flex-shrink: 1; border-right: 0; border-bottom: 1px solid var(--border); }
-}
+/* la confirmation d'envoi ne doit pas couvrir les boutons */
+.aboveToasts { padding-bottom: 96px; }

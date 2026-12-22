@@ -10,7 +10,7 @@ import { KINDS } from './kinds'
 import { tabsOf, type TabKind } from './layout'
 import { openTab, toggleExpanded, useTabs } from './tabs'
 
-const SECTIONS: TabKind[] = ['live', 'streams', 'kv', 'objects']
+const SECTIONS: TabKind[] = ['send', 'streams', 'kv', 'objects']
 const PAGES: TabKind[] = ['journal', 'settings', 'about']
 const NEXT_THEME: Record<Theme, Theme> = { light: 'dark', dark: 'system', system: 'light' }
 const THEME_ICON = { light: Sun, dark: Moon, system: Monitor }

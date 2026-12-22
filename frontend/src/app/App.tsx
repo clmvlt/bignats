@@ -9,9 +9,9 @@ import { ConnectionsView } from '@/features/connections/ConnectionsView'
 import { ConnectionView } from '@/features/connections/ConnectionView'
 import { BucketView } from '@/features/kv/BucketView'
 import { BucketsView } from '@/features/kv/BucketsView'
-import { LiveView } from '@/features/live/LiveView'
 import { StoresView } from '@/features/objects/StoresView'
 import { StoreView } from '@/features/objects/StoreView'
+import { SendView } from '@/features/publish/SendView'
 import { StreamsView } from '@/features/streams/StreamsView'
 import { StreamView } from '@/features/streams/StreamView'
 import { t } from '@/i18n/fr'
@@ -31,7 +31,7 @@ function Screen({ kind, conn = '', name = '' }: Tab) {
 	switch (kind) {
 		case 'home': return <ConnectionsView />
 		case 'connection': return <ConnectionView id={conn} />
-		case 'live': return <LiveView conn={conn} />
+		case 'send': return <SendView conn={conn} />
 		case 'streams': return <StreamsView conn={conn} />
 		case 'stream': return <StreamView conn={conn} name={name} />
 		case 'kv': return <BucketsView conn={conn} />

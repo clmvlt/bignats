@@ -24,7 +24,7 @@ interface Props {
 	onSent?: () => void
 }
 
-/** Publie un message, ou l'envoie comme une requête et montre la réponse. */
+/** Envoie un message, ou en fait une requête et montre la réponse. */
 export function PublishForm({ conn, subject: initial = '', from, fromFormat, onSent }: Props) {
 	const [subject, setSubject] = useState(from?.subject ?? initial)
 	const [headers, setHeaders] = useState(() => showHeaders(copiedHeaders(from?.headers)))
@@ -61,7 +61,7 @@ export function PublishForm({ conn, subject: initial = '', from, fromFormat, onS
 			</div>
 			<Field label={t.publish.headers} help={t.publish.headersHelp}><Textarea rows={2} value={headers} onChange={e => setHeaders(e.target.value)} /></Field>
 			<div className={css.inline}>
-				<Button variant="primary" icon={Send} busy={publish.isPending} disabled={!ready} onClick={() => publish.mutate()}>{t.publish.send}</Button>
+				<Button variant="primary" icon={Send} busy={publish.isPending} disabled={!ready} onClick={() => publish.mutate()}>{t.publish.title}</Button>
 				<Button icon={Reply} busy={request.isPending} disabled={!ready} onClick={() => { setReply(null); request.mutate() }}>{t.publish.request}</Button>
 			</div>
 			{reply && <div className={css.section} style={{ flex: '1 0 200px' }}><h3>{t.publish.reply}</h3><PayloadView payload={reply.payload} subject={reply.subject} format={MSG_FORMAT.JSON} /></div>}

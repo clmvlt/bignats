@@ -3,7 +3,7 @@ import type { CddlSchema } from '@/types/Cbor'
 import type { ProtoSchema } from '@/types/Protobuf'
 import type {
 	About, Bucket, CliImport, Config, Connection, ConsumerInfo, DeleteResult, KvEntry, Message,
-	ObjectInfo, ObjectStore, StreamInfo, Subscription,
+	ObjectInfo, ObjectStore, StreamInfo,
 } from './types'
 
 
@@ -32,7 +32,6 @@ export const connections = {
 	save: (c: Connection) => post<Connection>(c.id ? path`connection/${c.id}` : 'connection', c),
 	remove: (id: string) => del(path`connection/${id}`),
 	importCli: (dir: string) => post<CliImport>('connection/import/nats-cli', { path: dir }),
-	saveSubscriptions: (id: string, subs: Subscription[]) => post<Subscription[]>(path`connection/${id}/messages/subscription`, subs),
 	publish: (id: string, message: Outgoing) => postVoid(path`connection/${id}/messages/publish`, encode(message)),
 	request: async (id: string, message: Outgoing, timeoutMs: number) =>
 		decode(await post<Message>(path`connection/${id}/request`, { ...encode(message), timeout_ms: timeoutMs })),

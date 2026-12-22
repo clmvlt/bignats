@@ -110,7 +110,7 @@ export function StreamMessages({ conn, stream }: { conn: string, stream: StreamI
 				</Tip>
 				{checked.size > 0 && <span className={css.soft}>{t.messages.selected(checked.size)}</span>}
 				<span className={css.spacer} />
-				<Button icon={Send} onClick={() => setPanel({ kind: 'publish' })}>{t.messages.publish}</Button>
+				<Button icon={Send} onClick={() => setPanel({ kind: 'publish' })}>{t.publish.title}</Button>
 			</div>
 			<Loaded query={query}>{() => (
 				<DataTable steady label={t.streams.messages} columns={columns} rows={rows} rowKey={keyOf} activeKey={active && keyOf(active)} onActivate={message => setPanel({ kind: 'message', message })}

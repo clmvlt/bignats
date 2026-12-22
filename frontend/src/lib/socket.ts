@@ -1,51 +1,35 @@
 import { create } from 'zustand'
-import type { Message } from '@/api/types'
 import { API_ROOT } from './http'
 import { log } from './log'
 import { queryClient } from './query'
 
 export type Status = 'connecting' | 'connected' | 'disconnected'
-export interface LiveMessage extends Message { id: number }
 export type Metrics = Record<'varz' | 'connz', Record<string, unknown> | undefined>
 
 export interface Session {
 	status: Status
 	error?: string
-	/** Du plus récent au plus ancien. */
-	messages: LiveMessage[]
-	paused: boolean
 	metrics?: Metrics
 	metricsError?: string
 }
 
-/** Au-delà, les plus anciens messages reçus en direct sont oubliés. */
-export const MAX_LIVE = 5000
-const FLUSH_MS = 100
 const RETRY_MAX_MS = 10_000
 const CONNECTION_GONE = 4404
 
-const EMPTY: Session = { status: 'connecting', messages: [], paused: false }
+const EMPTY: Session = { status: 'connecting' }
 
 export const useSessions = create<Record<string, Session>>(() => ({}))
 export const useSession = (id: string) => useSessions(s => s[id]) ?? EMPTY
 
-function patch(id: string, change: Partial<Session> | ((s: Session) => Partial<Session>)) {
-	useSessions.setState(all => {
-		const session = all[id] ?? EMPTY
-		return { [id]: { ...session, ...(typeof change === 'function' ? change(session) : change) } }
-	})
+function patch(id: string, change: Partial<Session>) {
+	useSessions.setState(all => ({ [id]: { ...(all[id] ?? EMPTY), ...change } }))
 }
 
-let nextMessage = 1
-
-/** Liaison WebSocket d'une connexion : état, abonnements en direct et métriques. */
+/** Liaison WebSocket d'une connexion : état et métriques. */
 class Link {
 	private ws?: WebSocket
 	private retry?: number
-	private flush?: number
 	private attempts = 0
-	private pending: LiveMessage[] = []
-	private subjects: string[] = []
 	private metrics = false
 	private closed = false
 
@@ -56,7 +40,6 @@ class Link {
 		this.ws = ws
 		ws.onopen = () => {
 			this.attempts = 0
-			if (this.subjects.length) this.send('subscriptions_req', { subjects: this.subjects })
 			if (this.metrics) this.send('metrics_req', { enabled: true })
 		}
 		ws.onmessage = e => this.receive(JSON.parse(e.data as string))
@@ -82,17 +65,6 @@ class Link {
 				if (wasDown && connected) void queryClient.invalidateQueries({ queryKey: [this.id] })
 				break
 			}
-			case 'nats_msg':
-				if (useSessions.getState()[this.id]?.paused) return
-				this.pending.push({ ...payload, payload: atob(payload.payload ?? ''), id: nextMessage++ })
-				// un seul rendu par lot : un sujet bavard ne doit pas figer l'interface
-				this.flush ??= window.setTimeout(() => {
-					const batch = this.pending.reverse()
-					this.pending = []
-					this.flush = undefined
-					patch(this.id, s => ({ messages: [...batch, ...s.messages].slice(0, MAX_LIVE) }))
-				}, FLUSH_MS)
-				break
 			case 'metrics_resp':
 				patch(this.id, payload.error ? { metricsError: payload.error } : { metrics: payload.nats, metricsError: undefined })
 				break
@@ -102,10 +74,6 @@ class Link {
 		}
 	}
 
-	subscribe(subjects: string[]) {
-		this.subjects = subjects
-		this.send('subscriptions_req', { subjects })
-	}
 	setMetrics(enabled: boolean) {
 		this.metrics = enabled
 		this.send('metrics_req', { enabled })
@@ -122,7 +90,6 @@ class Link {
 	close() {
 		this.closed = true
 		window.clearTimeout(this.retry)
-		window.clearTimeout(this.flush)
 		this.ws?.close()
 	}
 }
@@ -145,5 +112,3 @@ export function link(id: string): Link {
 	if (!found) links.set(id, found = new Link(id))
 	return found
 }
-export const clearLive = (id: string) => patch(id, { messages: [] })
-export const setPaused = (id: string, paused: boolean) => patch(id, { paused })

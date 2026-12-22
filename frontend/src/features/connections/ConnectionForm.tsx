@@ -44,8 +44,6 @@ export function ConnectionForm({ connection, onSaved, onClose }: { connection?: 
 		...draft,
 		name: draft.name.trim(),
 		hosts: hosts.split(/[\s,]+/).filter(Boolean),
-		// les abonnements ont pu changer dans Messages en direct depuis l'ouverture du formulaire
-		subscriptions: queryClient.getQueryData<Connection[]>(['connections'])?.find(x => x.id === draft.id)?.subscriptions ?? draft.subscriptions,
 	}), {
 		done: saved => c.saved(saved.name), failed: c.saveFailed, refresh: [['connections']],
 		onSuccess: saved => {

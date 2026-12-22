@@ -8,7 +8,7 @@ Client graphique pour [NATS](https://nats.io), en français, aux couleurs de Big
 - **Streams** : création, configuration, purge complète ou des derniers messages, suppression.
 - **Messages** : arrivée des nouveaux messages en direct ; filtre par subject, séquence ou date ; lecture en JSON, texte, hexadécimal, base64, Protobuf et CBOR ; comparaison ; renvoi tel quel ou modifié ; suppression d'un ou de plusieurs messages.
 - **Consumers** : création, modification, pause et reprise.
-- **Messages en direct** : abonnements, publication, requête et réponse.
+- **Envoyer un message** : sur n'importe quel subject, avec ou sans réponse attendue.
 - **Clé-valeur** : clés, historique, modification, suppression et purge.
 - **Object store** : envoi, téléchargement, métadonnées et suppression de fichiers.
 - **Connexions** : authentification, TLS, import des contextes du CLI NATS, métriques du serveur et liste des clients.
