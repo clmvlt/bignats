@@ -3,6 +3,7 @@ import { GitCompare, RefreshCw, Send, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { streams as api } from '@/api'
 import type { Message, StreamInfo } from '@/api/types'
+import { useTabActive } from '@/app/active'
 import { displayPayload } from '@/features/payload/format'
 import { PayloadPreview } from '@/features/payload/PayloadPreview'
 import { FormatSelect } from '@/features/payload/PayloadView'
@@ -14,8 +15,9 @@ import { queryClient } from '@/lib/query'
 import { Button, css, DetailPanel, Empty, IconButton, Input, Loaded, Select, Split, Tip } from '@/ui'
 import { CodeDiff } from '@/ui/CodeEditor'
 import { DataTable, RowActions, type Column } from '@/ui/DataTable'
-import { nextCursor, pageRequest, parseFrom, sortPage, type From } from './filter'
+import { isBackward, nextCursor, pageRequest, parseFrom, sortPage, type From } from './filter'
 import { MessageDetail } from './MessageDetail'
+import { useArrivals } from './useArrivals'
 import { deleteDenied, useDeleteMessages } from './useDeleteMessages'
 
 type Panel = { kind: 'message', message: Message } | { kind: 'compare', pair: [Message, Message] } | { kind: 'publish' } | null
@@ -41,13 +43,17 @@ export function StreamMessages({ conn, stream }: { conn: string, stream: StreamI
 		setChecked(new Set())
 	}
 
+	const queryKey = [conn, 'streams', name, 'messages', filter, pageSize]
 	const query = useInfiniteQuery({
-		queryKey: [conn, 'streams', name, 'messages', filter, pageSize],
+		queryKey,
 		queryFn: async ({ pageParam, signal }) => sortPage(await api.messages(conn, name, pageRequest(filter.from, filter.subjects, pageSize, pageParam), signal), filter.from),
 		initialPageParam: null as number | null,
 		getNextPageParam: page => nextCursor(page, filter.from, pageSize),
 		placeholderData: keepPreviousData,
 	})
+	const visible = useTabActive()
+	// lue dans l'ordre d'arrivée, la liste ne se complète qu'une fois la fin atteinte
+	useArrivals({ conn, stream: name, queryKey, filter, pageSize, enabled: visible && query.isSuccess && !query.isPlaceholderData && (isBackward(filter.from) || !query.hasNextPage) })
 	const rows = useMemo(() => query.data?.pages.flat() ?? [], [query.data])
 
 	const remove = useDeleteMessages(conn, name, deleted => {
@@ -91,7 +97,7 @@ export function StreamMessages({ conn, stream }: { conn: string, stream: StreamI
 				{fromKind !== 'last' && <Input key={fromKind} style={{ width: 190 }} autoFocus={picked} aria-label={t.messages.from} type={fromKind === 'date' ? 'datetime-local' : 'number'} step={1} min={fromKind === 'seq' ? 1 : undefined}
 					value={fromText} onChange={e => setFromText(e.target.value)} onBlur={() => apply()} />}
 				<FormatSelect value={format} onChange={setFormat} />
-				<IconButton type="button" icon={RefreshCw} label={t.common.refresh} onClick={() => void query.refetch()} />
+				<IconButton type="button" icon={RefreshCw} label={t.common.refresh} onClick={refresh} />
 				{/* Entrée valide les filtres même avec deux champs */}
 				<button type="submit" hidden />
 			</form>
@@ -107,7 +113,7 @@ export function StreamMessages({ conn, stream }: { conn: string, stream: StreamI
 				<Button icon={Send} onClick={() => setPanel({ kind: 'publish' })}>{t.messages.publish}</Button>
 			</div>
 			<Loaded query={query}>{() => (
-				<DataTable label={t.streams.messages} columns={columns} rows={rows} rowKey={keyOf} activeKey={active && keyOf(active)} onActivate={message => setPanel({ kind: 'message', message })}
+				<DataTable steady label={t.streams.messages} columns={columns} rows={rows} rowKey={keyOf} activeKey={active && keyOf(active)} onActivate={message => setPanel({ kind: 'message', message })}
 					checked={checked} onChecked={setChecked} onDelete={denied ? undefined : keys => void remove.ask(keys.map(Number))}
 					onEnd={() => { if (query.hasNextPage && !query.isFetching) void query.fetchNextPage() }}
 					footer={<p className={css.listEnd}>{query.hasNextPage ? t.messages.loadingMore : t.messages.end(formatNumber(rows.length))}</p>}

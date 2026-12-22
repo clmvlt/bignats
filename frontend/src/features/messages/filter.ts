@@ -33,3 +33,16 @@ export function nextCursor(page: Message[], from: From, size: number): number | 
 	if (!isBackward(from)) return last + 1
 	return last > 1 ? last - 1 : undefined
 }
+
+/** Au-delà, les plus anciens messages quittent la liste ; ils se rechargent en descendant. */
+const MAX_ROWS = 2000
+
+/** Pages chargées, complétées par des messages arrivés depuis : en tête des plus récents, sinon à la fin. */
+export function addArrivals(pages: Message[][], arrivals: Message[], from: From, max = MAX_ROWS): Message[][] {
+	const added = sortPage(arrivals, from)
+	if (!isBackward(from)) return [...pages.slice(0, -1), [...pages.at(-1) ?? [], ...added]]
+	const next = [[...added, ...pages[0] ?? []], ...pages.slice(1)]
+	let total = next.reduce((n, page) => n + page.length, 0)
+	while (total > max && next.length > 1) total -= next.pop()!.length
+	return total > max ? [next[0].slice(0, max)] : next
+}

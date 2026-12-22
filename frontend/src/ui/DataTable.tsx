@@ -28,15 +28,20 @@ interface Props<T> {
 	/** Touche Suppr : lignes cochées, sinon la ligne active. */
 	onDelete?: (keys: string[]) => void
 	onEnd?: () => void
+	/** Des lignes arrivent en tête : celles qu'on lit plus bas ne bougent pas. */
+	steady?: boolean
 	footer?: ReactNode
 	empty?: ReactNode
 }
+
+/** Rang de départ, assez grand pour pouvoir ajouter des lignes avant la première. */
+const START = 1_000_000_000
 
 // Défini une fois : une nouvelle fonction à chaque rendu remonterait le pied de liste.
 const parts = { Footer: ({ context }: { context?: ReactNode }) => <>{context}</> }
 
 /** Liste virtualisée, pilotable au clavier, utilisée par tous les écrans. */
-export function DataTable<T>({ label, columns: allColumns, rows, rowKey, activeKey, onActivate, checked, onChecked, onDelete, onEnd, footer, empty }: Props<T>) {
+export function DataTable<T>({ label, columns: allColumns, rows, rowKey, activeKey, onActivate, checked, onChecked, onDelete, onEnd, steady, footer, empty }: Props<T>) {
 	const list = useRef<VirtuosoHandle>(null)
 	const box = useRef<HTMLDivElement>(null)
 	const [width, setWidth] = useState(Infinity)
@@ -63,6 +68,14 @@ export function DataTable<T>({ label, columns: allColumns, rows, rowKey, activeK
 			return sign * (typeof x === 'string' ? x.localeCompare(String(y), 'fr', { numeric: true }) : x - Number(y))
 		})
 	}, [rows, sort, allColumns])
+
+	const firstKey = sorted.length ? rowKey(sorted[0]) : null
+	const [atTop, setAtTop] = useState(true)
+	const [head, setHead] = useState({ key: firstKey, index: START })
+	if (steady && head.key !== firstKey) {
+		const added = atTop ? 0 : Math.max(0, sorted.findIndex(r => rowKey(r) === head.key))
+		setHead({ key: firstKey, index: head.index - added })
+	}
 
 	const template = (onChecked ? '20px ' : '') + columns.map(c => c.width).join(' ')
 	const allChecked = !!checked && rows.length > 0 && rows.every(r => checked.has(rowKey(r)))
@@ -127,6 +140,8 @@ export function DataTable<T>({ label, columns: allColumns, rows, rowKey, activeK
 						ref={list}
 						className={css.rows}
 						data={sorted}
+						firstItemIndex={head.index}
+						atTopStateChange={setAtTop}
 						endReached={onEnd}
 						computeItemKey={(_, row) => rowKey(row)}
 						context={footer}
