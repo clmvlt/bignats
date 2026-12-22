@@ -44,7 +44,7 @@ export function FilesPanel({ conn, bucket }: { conn: string, bucket: string }) {
 		{ id: 'actions', label: '', width: '66px', render: o => (
 			<RowActions>
 				<IconButton icon={Download} label={t.objects.download} onClick={() => download.mutate(o.name)} />
-				<IconButton icon={Trash2} label={t.objects.removeFile} onClick={() => void askRemove(o.name)} />
+				<IconButton danger icon={Trash2} label={t.objects.removeFile} onClick={() => void askRemove(o.name)} />
 			</RowActions>
 		) },
 	]

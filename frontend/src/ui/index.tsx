@@ -5,11 +5,12 @@ import { Group, Panel, Separator } from 'react-resizable-panels'
 import { create } from 'zustand'
 import { t } from '@/i18n/fr'
 import { messageOf } from '@/lib/query'
+import { cx } from './cx'
 import { dismiss, toast, useToasts } from './toast'
 import css from './ui.module.css'
 
-export { css }
-export const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ')
+export { css, cx }
+export { Select } from './Select'
 
 type ButtonProps = ComponentProps<'button'> & { variant?: 'primary' | 'danger' | 'ghost', icon?: LucideIcon, busy?: boolean }
 
@@ -32,12 +33,12 @@ export function Tip({ text, children }: { text: ReactNode, children: ReactNode }
 }
 
 /** `reason` explique pourquoi l'action est indisponible ; le bouton reste atteignable pour lire l'explication. */
-export function IconButton({ label, icon: Icon, active, reason, onClick, className, ...rest }: Omit<ComponentProps<'button'>, 'children'> & { label: string, icon: LucideIcon, active?: boolean, reason?: string }) {
+export function IconButton({ label, icon: Icon, active, danger, reason, onClick, className, ...rest }: Omit<ComponentProps<'button'>, 'children'> & { label: string, icon: LucideIcon, active?: boolean, danger?: boolean, reason?: string }) {
 	return (
 		<Tip text={reason ?? label}>
 			<button type="button" {...rest} aria-label={label} aria-pressed={active} aria-disabled={!!reason || undefined}
 				style={reason ? { opacity: .45, cursor: 'not-allowed' } : undefined}
-				className={cx(css.button, css.ghost, css.icon, active && css.on, className)}
+				className={cx(css.button, css.ghost, css.icon, active && css.on, danger && css.iconDanger, className)}
 				onClick={e => { e.stopPropagation(); if (!reason) onClick?.(e) }}>
 				<Icon size={16} />
 			</button>
@@ -53,14 +54,6 @@ export function CopyButton({ value, label = t.common.copy }: { value: string | (
 
 export const Input = ({ className, ...p }: ComponentProps<'input'>) => <input spellCheck={false} autoComplete="off" {...p} className={cx(css.input, className)} />
 export const Textarea = ({ className, ...p }: ComponentProps<'textarea'>) => <textarea spellCheck={false} {...p} className={cx(css.textarea, className)} />
-
-export function Select<T extends string>({ value, options, onChange, ...rest }: Omit<ComponentProps<'select'>, 'onChange' | 'value'> & { value: T, options: readonly (readonly [T, string])[], onChange: (value: T) => void }) {
-	return (
-		<select {...rest} className={cx(css.select, rest.className)} value={value} onChange={e => onChange(e.target.value as T)}>
-			{options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-		</select>
-	)
-}
 
 export function SearchInput({ value, onChange, placeholder = t.common.search }: { value: string, onChange: (v: string) => void, placeholder?: string }) {
 	return (

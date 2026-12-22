@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Eraser, Pencil, Trash2 } from 'lucide-react'
+import { Broom, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { kv as api } from '@/api'
 import type { KvEntry } from '@/api/types'
@@ -17,7 +17,7 @@ export function KeyDetail({ conn, bucket, name, onRemove, onPurge, onClose }: Pr
 	const query = useQuery({ queryKey: [conn, 'kv', bucket, 'keys', name], queryFn: () => api.entry(conn, bucket, name) })
 	const [revision, setRevision] = useState<number | null>(null)
 	const [editing, setEditing] = useState(false)
-	const [format, setFormat] = useFormat(`${conn}/kv/${bucket}`)
+	const [format, setFormat] = useFormat()
 
 	if (query.data === undefined) return <DetailPanel title={name} onClose={onClose}><Loaded query={query}>{() => null}</Loaded></DetailPanel>
 	const entry = query.data
@@ -28,7 +28,7 @@ export function KeyDetail({ conn, bucket, name, onRemove, onPurge, onClose }: Pr
 		<DetailPanel title={name} onClose={onClose}
 			actions={<><FormatSelect value={format} onChange={setFormat} /><CopyButton value={() => toEditorText(shown.payload, format)} /></>}
 			footer={<>
-				<Button variant="danger" icon={Eraser} onClick={onPurge}>{t.streams.purge}</Button>
+				<Button variant="danger" icon={Broom} onClick={onPurge}>{t.streams.purge}</Button>
 				{!entry.is_deleted && <Button variant="danger" icon={Trash2} onClick={onRemove}>{t.kv.removeKey}</Button>}
 				<Button variant="primary" icon={Pencil} onClick={() => setEditing(true)}>{t.common.edit}</Button>
 			</>}>

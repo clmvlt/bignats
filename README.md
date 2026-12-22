@@ -1,11 +1,11 @@
 # Bignats
 
-Client graphique pour [NATS](https://nats.io), en français, aux couleurs de Bigard. Bignats est un fork de [nats-nui](https://github.com/teamcodeme/nats-nui) dont l'interface a été entièrement refaite.
+Client graphique pour [NATS](https://nats.io), en français, aux couleurs de Bigard.
 
 ## Ce que fait l'app
 
-- **Streams** : création, configuration, purge avec aperçu du nombre de messages concernés, suppression.
-- **Messages** : filtre par subject, séquence ou date ; lecture en JSON, texte, hexadécimal, base64, Protobuf et CBOR ; comparaison ; suppression d'un ou de plusieurs messages.
+- **Streams** : création, configuration, purge complète ou des derniers messages, suppression.
+- **Messages** : filtre par subject, séquence ou date ; lecture en JSON, texte, hexadécimal, base64, Protobuf et CBOR ; comparaison ; renvoi tel quel ou modifié ; suppression d'un ou de plusieurs messages.
 - **Consumers** : création, modification, pause et reprise.
 - **Messages en direct** : abonnements, publication, requête et réponse.
 - **Clé-valeur** : clés, historique, modification, suppression et purge.
@@ -64,4 +64,4 @@ Un tag `v1.2.3` poussé sur GitHub relance les tests, construit les deux exécut
 
 ## Licence
 
-Domaine public ([Unlicense](LICENSE)), comme nats-nui, dont Bignats conserve l'historique. Le nom et le logo Bigard appartiennent à leur propriétaire et ne sont pas couverts par cette licence.
+Domaine public ([Unlicense](LICENSE)). Le nom et le logo Bigard appartiennent à leur propriétaire et ne sont pas couverts par cette licence.

@@ -4,6 +4,7 @@ import { BytesEncoding, CborRow, CborValue, emptyValue, rowOf } from "@/utils/cb
 import { styles } from "../../styles"
 import { t } from "@/i18n/fr"
 import FieldShell from "./FieldShell"
+import { Select } from '@/ui'
 
 export interface FieldViewProps {
   field: CborField
@@ -36,17 +37,14 @@ const FieldView: FunctionComponent<FieldViewProps> = props => {
       return (
         <FieldShell {...shell}
           children={readOnly ? null : (
-            <select style={styles.selectSmall}
-              value={chosen.option}
-              onChange={event => {
-                const next = Number(event.target.value)
+            <Select style={{ width: 160 }}
+              value={String(chosen.option)}
+              options={field.options.map((candidate, index) => [String(index), candidate.type] as const)}
+              onChange={text => {
+                const next = Number(text)
                 onChange({ kind: "choice", option: next, value: emptyValue(field.options[next]) })
               }}
-            >
-              {field.options.map((candidate, index) => (
-                <option key={candidate.path + index} value={index}>{candidate.type}</option>
-              ))}
-            </select>
+            />
           )}
           below={
             <div style={styles.nested}>
@@ -89,14 +87,11 @@ const FieldView: FunctionComponent<FieldViewProps> = props => {
       return (
         <FieldShell {...shell}
           children={
-            <select style={styles.selectSmall}
-              value={index}
-              onChange={event => onChange({ kind: "enum", index: Number(event.target.value) })}
-            >
-              {field.options.map((candidate, position) => (
-                <option key={candidate.label} value={position}>{candidate.label}</option>
-              ))}
-            </select>
+            <Select style={{ width: 160 }}
+              value={String(index)}
+              options={field.options.map((candidate, position) => [String(position), candidate.label] as const)}
+              onChange={next => onChange({ kind: "enum", index: Number(next) })}
+            />
           }
         />
       )
@@ -127,14 +122,11 @@ const ScalarView: FunctionComponent<FieldViewProps> = props => {
     advanced: field.kind == "bytes" && !readOnly ? (
       <div style={styles.row}>
         <span>{t.payload.writtenAs}</span>
-        <select style={styles.selectSmall}
+        <Select<BytesEncoding> style={{ width: 110 }}
           value={encoding}
-          onChange={event => onChange({ kind: "scalar", text, encoding: event.target.value as BytesEncoding })}
-        >
-          <option value="hex">hex</option>
-          <option value="utf8">{t.formats.text}</option>
-          <option value="base64">base64</option>
-        </select>
+          options={[["hex", "hex"], ["utf8", t.formats.text], ["base64", "base64"]]}
+          onChange={next => onChange({ kind: "scalar", text, encoding: next })}
+        />
       </div>
     ) : undefined,
   }

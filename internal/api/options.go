@@ -1,4 +1,4 @@
-package nui
+package api
 
 import (
 	"errors"
@@ -29,7 +29,7 @@ func newConfig(opts ...Option) (*config, error) {
 		}
 	}
 	if cfg.logger == nil {
-		return nil, errors.New("nui: logger is required")
+		return nil, errors.New("api: logger is required")
 	}
 	return cfg, nil
 }

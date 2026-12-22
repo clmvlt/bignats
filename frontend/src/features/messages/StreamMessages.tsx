@@ -9,12 +9,12 @@ import { FormatSelect } from '@/features/payload/PayloadView'
 import { PublishForm } from '@/features/publish/PublishForm'
 import { t } from '@/i18n/fr'
 import { formatBytes, formatDate, formatNumber } from '@/lib/format'
-import { useFormat, usePrefs } from '@/lib/prefs'
+import { useFormat, usePrefs, useSaved } from '@/lib/prefs'
 import { queryClient } from '@/lib/query'
 import { Button, css, DetailPanel, Empty, IconButton, Input, Loaded, Select, Split, Tip } from '@/ui'
 import { CodeDiff } from '@/ui/CodeEditor'
 import { DataTable, RowActions, type Column } from '@/ui/DataTable'
-import { nextCursor, pageRequest, sortPage, type From } from './filter'
+import { nextCursor, pageRequest, parseFrom, sortPage, type From } from './filter'
 import { MessageDetail } from './MessageDetail'
 import { deleteDenied, useDeleteMessages } from './useDeleteMessages'
 
@@ -24,21 +24,20 @@ const keyOf = (m: Message) => String(m.seq_num)
 export function StreamMessages({ conn, stream }: { conn: string, stream: StreamInfo }) {
 	const name = stream.config.name
 	const [subjectText, setSubjectText] = useState('')
-	const [fromKind, setFromKind] = useState<From['kind']>('last')
-	const [fromText, setFromText] = useState('')
+	const [fromKind, setFromKind] = useSaved<From['kind']>('messages.from', 'last')
+	// une séquence ou une date n'a de sens que pour son stream
+	const [fromText, setFromText] = useSaved(`messages.from.${fromKind}:${conn}/${name}`, '')
+	const [picked, setPicked] = useState(false)
 	const [checked, setChecked] = useState<ReadonlySet<string>>(new Set())
 	const [panel, setPanel] = useState<Panel>(null)
-	const [format, setFormat] = useFormat(`${conn}/${name}`)
+	const [format, setFormat] = useFormat()
 	const pageSize = usePrefs(s => s.pageSize)
 	const denied = deleteDenied(stream.config)
 
 	// les filtres s'appliquent à la validation du champ, pas à chaque frappe
-	const [filter, setFilter] = useState<{ subjects: string[], from: From }>({ subjects: [], from: { kind: 'last' } })
+	const [filter, setFilter] = useState<{ subjects: string[], from: From }>(() => ({ subjects: [], from: parseFrom(fromKind, fromText) }))
 	const apply = (kind = fromKind) => {
-		const date = new Date(fromText)
-		const from: From = kind === 'seq' && /^[1-9]\d*$/.test(fromText) ? { kind, seq: Number(fromText) }
-			: kind === 'date' && !isNaN(date.getTime()) ? { kind, date: date.toISOString() } : { kind: 'last' }
-		setFilter({ subjects: subjectText.split(/[\s,]+/).filter(Boolean), from })
+		setFilter({ subjects: subjectText.split(/[\s,]+/).filter(Boolean), from: parseFrom(kind, fromText) })
 		setChecked(new Set())
 	}
 
@@ -65,11 +64,12 @@ export function StreamMessages({ conn, stream }: { conn: string, stream: StreamI
 		{ id: 'payload', label: t.common.value, width: 'minmax(120px, 2.4fr)', render: m => <PayloadPreview payload={m.payload} subject={m.subject} format={format} /> },
 		{ id: 'size', label: t.common.size, width: '70px', right: true, render: m => formatBytes(m.payload.length) },
 		{ id: 'date', label: t.messages.received, width: '146px', render: m => formatDate(m.received_at) },
-		{ id: 'actions', label: '', width: '32px', render: m => <RowActions><IconButton icon={Trash2} label={t.messages.remove} reason={denied} onClick={() => void remove.ask([m.seq_num])} /></RowActions> },
+		{ id: 'actions', label: '', width: '32px', render: m => <RowActions><IconButton danger icon={Trash2} label={t.messages.remove} reason={denied} onClick={() => void remove.ask([m.seq_num])} /></RowActions> },
 	]
 
+	const refresh = () => void queryClient.invalidateQueries({ queryKey: [conn, 'streams'] })
 	const detail = panel?.kind === 'message' ? (
-		<MessageDetail message={panel.message} title={t.messages.detail(panel.message.seq_num)} format={format} onFormat={setFormat}
+		<MessageDetail conn={conn} onSent={refresh} message={panel.message} title={t.messages.detail(panel.message.seq_num)} format={format} onFormat={setFormat}
 			deleteReason={denied} onDelete={() => void remove.ask([panel.message.seq_num])} onClose={() => setPanel(null)} />
 	) : panel?.kind === 'compare' ? (
 		<DetailPanel title={t.messages.compareTitle(panel.pair[0].seq_num, panel.pair[1].seq_num)} onClose={() => setPanel(null)} actions={<FormatSelect value={format} onChange={setFormat} />}>
@@ -77,7 +77,7 @@ export function StreamMessages({ conn, stream }: { conn: string, stream: StreamI
 		</DetailPanel>
 	) : panel?.kind === 'publish' && (
 		<DetailPanel title={t.publish.title} onClose={() => setPanel(null)}>
-			<PublishForm conn={conn} subject={stream.config.subjects?.[0]?.replace(/[*>].*$/, '') ?? ''} onSent={() => void queryClient.invalidateQueries({ queryKey: [conn, 'streams'] })} />
+			<PublishForm conn={conn} subject={stream.config.subjects?.[0]?.replace(/[*>].*$/, '') ?? ''} onSent={refresh} />
 		</DetailPanel>
 	)
 
@@ -86,9 +86,9 @@ export function StreamMessages({ conn, stream }: { conn: string, stream: StreamI
 			<form className={css.toolbar} onSubmit={e => { e.preventDefault(); apply() }}>
 				<Input style={{ flex: '1 1 170px', width: 'auto' }} aria-label={t.messages.filterSubjects} placeholder={t.messages.filterSubjects} value={subjectText}
 					onChange={e => setSubjectText(e.target.value)} onBlur={() => apply()} />
-				<Select style={{ width: 190 }} aria-label={t.messages.from} value={fromKind} options={[['last', t.messages.fromLast], ['seq', t.messages.fromSeq], ['date', t.messages.fromDate]]}
-					onChange={kind => { setFromKind(kind); setFromText(''); if (kind === 'last') apply(kind) }} />
-				{fromKind !== 'last' && <Input key={fromKind} style={{ width: 190 }} autoFocus aria-label={t.messages.from} type={fromKind === 'date' ? 'datetime-local' : 'number'} step={1} min={fromKind === 'seq' ? 1 : undefined}
+				<Select style={{ width: 210 }} aria-label={t.messages.from} value={fromKind} options={[['last', t.messages.fromLast], ['seq', t.messages.fromSeq], ['date', t.messages.fromDate]]}
+					onChange={kind => { setFromKind(kind); setPicked(true); if (kind === 'last') apply(kind) }} />
+				{fromKind !== 'last' && <Input key={fromKind} style={{ width: 190 }} autoFocus={picked} aria-label={t.messages.from} type={fromKind === 'date' ? 'datetime-local' : 'number'} step={1} min={fromKind === 'seq' ? 1 : undefined}
 					value={fromText} onChange={e => setFromText(e.target.value)} onBlur={() => apply()} />}
 				<FormatSelect value={format} onChange={setFormat} />
 				<IconButton type="button" icon={RefreshCw} label={t.common.refresh} onClick={() => void query.refetch()} />

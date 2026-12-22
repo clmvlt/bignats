@@ -21,7 +21,8 @@ export interface Outgoing {
 	headers: Record<string, string[]>
 }
 
-export interface PurgeOptions { seq?: number, keep?: number, subject?: string }
+/** Sans option, tout le stream est purgé ; `last` n'efface que les messages les plus récents. */
+export interface PurgeOptions { last?: number }
 
 const decode = <T extends { payload: string | null }>(m: T): T & { payload: string } => ({ ...m, payload: atob(m.payload ?? '') })
 const encode = (m: Outgoing) => ({ ...m, payload: btoa(m.payload) })

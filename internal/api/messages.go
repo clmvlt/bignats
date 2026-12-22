@@ -1,4 +1,4 @@
-package nui
+package api
 
 import (
 	"github.com/clmvlt/bignats/internal/connection"
@@ -10,7 +10,7 @@ func (a *App) HandleIndexSubscriptions(c *fiber.Ctx) error {
 	if param(c, "id") == "" {
 		return c.Status(422).JSON("id is required")
 	}
-	conn, err := a.nui.ConnRepo.GetById(param(c, "id"))
+	conn, err := a.svc.ConnRepo.GetById(param(c, "id"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 404)
 	}
@@ -24,7 +24,7 @@ func (a *App) HandleUpdateSubscriptions(c *fiber.Ctx) error {
 	if param(c, "id") == "" {
 		return c.Status(422).JSON("id is required")
 	}
-	conn, err := a.nui.ConnRepo.GetById(param(c, "id"))
+	conn, err := a.svc.ConnRepo.GetById(param(c, "id"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 404)
 	}
@@ -34,7 +34,7 @@ func (a *App) HandleUpdateSubscriptions(c *fiber.Ctx) error {
 		return a.logAndFiberError(c, err, 422)
 	}
 	conn.Subscriptions = subs
-	conn, err = a.nui.ConnRepo.Save(conn)
+	conn, err = a.svc.ConnRepo.Save(conn)
 	if err != nil {
 		return a.logAndFiberError(c, err, 500)
 	}
@@ -45,7 +45,7 @@ func (a *App) HandlePublish(c *fiber.Ctx) error {
 	if param(c, "id") == "" {
 		return c.Status(422).JSON("id is required")
 	}
-	conn, err := a.nui.ConnPool.Get(param(c, "id"))
+	conn, err := a.svc.ConnPool.Get(param(c, "id"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 404)
 	}

@@ -1,4 +1,4 @@
-package nui
+package api
 
 import (
 	"path/filepath"
@@ -11,7 +11,7 @@ import (
 
 // HandleIndexCddlSchemas returns all CDDL schemas
 func (a *App) HandleIndexCddlSchemas(c *fiber.Ctx) error {
-	schemas, err := a.nui.CddlRepo.All()
+	schemas, err := a.svc.CddlRepo.All()
 	if err != nil {
 		a.l.Error("cannot list cddl schemas", "error", err)
 		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
@@ -34,7 +34,7 @@ func (a *App) HandleGetCddlSchema(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "schema ID is required"})
 	}
 
-	schema, err := a.nui.CddlRepo.GetById(id)
+	schema, err := a.svc.CddlRepo.GetById(id)
 	if err != nil {
 		a.l.Warn("cannot serve cddl schema", "id", id, "error", err)
 		return c.Status(404).JSON(fiber.Map{"error": err.Error()})
@@ -51,7 +51,7 @@ func (a *App) HandleServeCddlContent(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "schema ID is required"})
 	}
 
-	schema, err := a.nui.CddlRepo.GetById(id)
+	schema, err := a.svc.CddlRepo.GetById(id)
 	if err != nil {
 		a.l.Warn("cannot serve cddl schema content", "id", id, "error", err)
 		return c.Status(404).JSON(fiber.Map{"error": err.Error()})
@@ -71,7 +71,7 @@ func (a *App) HandleServeCddlContent(c *fiber.Ctx) error {
 
 // HandleIndexProtoSchemas returns all protobuf schemas
 func (a *App) HandleIndexProtoSchemas(c *fiber.Ctx) error {
-	schemas, err := a.nui.ProtoRepo.All()
+	schemas, err := a.svc.ProtoRepo.All()
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -92,7 +92,7 @@ func (a *App) HandleGetProtoSchema(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "schema ID is required"})
 	}
 
-	schema, err := a.nui.ProtoRepo.GetById(id)
+	schema, err := a.svc.ProtoRepo.GetById(id)
 	if err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -107,7 +107,7 @@ func (a *App) HandleServeProtoContent(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "schema ID is required"})
 	}
 
-	schema, err := a.nui.ProtoRepo.GetById(id)
+	schema, err := a.svc.ProtoRepo.GetById(id)
 	if err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": err.Error()})
 	}

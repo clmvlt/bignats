@@ -1,5 +1,6 @@
+import { toCborNotation } from '@/utils/cbor'
 import { MSG_FORMAT } from '@/utils/editor'
-import { binaryStringToString } from '@/utils/string'
+import { binaryStringToString, isUtf8 } from '@/utils/string'
 
 const PREVIEW = 300
 const hex = (c: string) => c.charCodeAt(0).toString(16).padStart(2, '0')
@@ -32,6 +33,12 @@ export function displayPayload(payload: string, format: MSG_FORMAT): { text: str
 		}
 		default: return { text: binaryStringToString(payload), language: 'plaintext' }
 	}
+}
+
+/** Texte à éditer, ou `null` si ce format abîmerait le contenu. */
+export function editableText(payload: string, format: MSG_FORMAT): string | null {
+	if (format === MSG_FORMAT.CBOR) return payload && toCborNotation(payload)
+	return isUtf8(payload) ? displayPayload(payload, format).text : null
 }
 
 /**

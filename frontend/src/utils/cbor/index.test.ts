@@ -39,7 +39,7 @@ reading = envelope<int>
 const personSchema = { id: 'simple', name: 'simple.cddl', content: PERSON_CDDL }
 const productSchema = { id: 'simple2', name: 'simple2.cddl', content: PRODUCT_CDDL }
 
-/** Build the payload NUI would receive from a CBOR diagnostic notation literal */
+/** Build the payload Bignats would receive from a CBOR diagnostic notation literal */
 function payloadOf(cdn: string): string {
   return bytesToBinaryString(CBOR.compile(cdn))
 }
@@ -295,7 +295,7 @@ describe('encodeCborPayload', () => {
     expect(result.payload!).toBeUndefined()
   })
 
-  test('should refuse a sequence, which NUI would not read back', () => {
+  test('should refuse a sequence, which Bignats would not read back', () => {
     const result = encodeCborPayload('1\n2')
 
     expect(result.success).toBe(false)

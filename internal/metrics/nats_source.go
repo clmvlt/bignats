@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	connectionName = "nui-metrics-"
+	connectionName = "bignats-metrics-"
 )
 
 type NatsSource struct {

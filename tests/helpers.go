@@ -29,7 +29,7 @@ var insecureTLSCerts = struct {
 
 // newConnection creates a new connection with the given JSON payload.
 // the string must contain a [%s] placeholder for the that will be replaced with nats test server url.
-func (s *NuiTestSuite) newConnection(jsonPayload string) string {
+func (s *ApiTestSuite) newConnection(jsonPayload string) string {
 	r := s.e.POST("/api/connection").
 		WithBytes([]byte(fmt.Sprintf(jsonPayload, "127.0.0.1:"+strconv.Itoa(s.natsServerOpts.Port)))).
 		Expect()
@@ -39,7 +39,7 @@ func (s *NuiTestSuite) newConnection(jsonPayload string) string {
 	return r.JSON().Object().Value("id").String().Raw()
 }
 
-func (s *NuiTestSuite) defaultConn() string {
+func (s *ApiTestSuite) defaultConn() string {
 	newConn := `{
 		"name": "default",
 		"hosts": ["%s"],
@@ -48,7 +48,7 @@ func (s *NuiTestSuite) defaultConn() string {
 	return s.newConnection(newConn)
 }
 
-func (s *NuiTestSuite) filledStream(name string, subjects ...string) jetstream.Stream {
+func (s *ApiTestSuite) filledStream(name string, subjects ...string) jetstream.Stream {
 	if len(subjects) == 0 {
 		subjects = append(subjects, "sub1")
 	}
@@ -60,7 +60,7 @@ func (s *NuiTestSuite) filledStream(name string, subjects ...string) jetstream.S
 	return stream
 }
 
-func (s *NuiTestSuite) filledStreamMultiSub(name, sub1, sub2 string) jetstream.Stream {
+func (s *ApiTestSuite) filledStreamMultiSub(name, sub1, sub2 string) jetstream.Stream {
 	stream, err := s.emptyStream(name, sub1, sub2)
 	for i := 1; i <= 10; i++ {
 		nMsg := nats.NewMsg(sub1)
@@ -79,7 +79,7 @@ func (s *NuiTestSuite) filledStreamMultiSub(name, sub1, sub2 string) jetstream.S
 	return stream
 }
 
-func (s *NuiTestSuite) emptyStream(name string, subjects ...string) (jetstream.Stream, error) {
+func (s *ApiTestSuite) emptyStream(name string, subjects ...string) (jetstream.Stream, error) {
 
 	stream, err := s.js.CreateStream(s.ctx, jetstream.StreamConfig{
 		Name:     name,
@@ -90,21 +90,21 @@ func (s *NuiTestSuite) emptyStream(name string, subjects ...string) (jetstream.S
 	return stream, err
 }
 
-func (s *NuiTestSuite) publishSubjects(subjects ...string) {
+func (s *ApiTestSuite) publishSubjects(subjects ...string) {
 	for _, subject := range subjects {
 		_, err := s.js.Publish(s.ctx, subject, []byte(subject))
 		s.NoError(err)
 	}
 }
 
-func (s *NuiTestSuite) publishN(subject string, n int) {
+func (s *ApiTestSuite) publishN(subject string, n int) {
 	for i := 0; i < n; i++ {
 		_, err := s.js.Publish(s.ctx, subject, []byte(subject))
 		s.NoError(err)
 	}
 }
 
-func (s *NuiTestSuite) deleteSeqs(streamName string, seqs ...uint64) {
+func (s *ApiTestSuite) deleteSeqs(streamName string, seqs ...uint64) {
 	stream, err := s.js.Stream(s.ctx, streamName)
 	s.NoError(err)
 	for _, seq := range seqs {
@@ -112,7 +112,7 @@ func (s *NuiTestSuite) deleteSeqs(streamName string, seqs ...uint64) {
 	}
 }
 
-func (s *NuiTestSuite) deleteSeqRange(streamName string, from, to uint64) {
+func (s *ApiTestSuite) deleteSeqRange(streamName string, from, to uint64) {
 	stream, err := s.js.Stream(s.ctx, streamName)
 	s.Require().NoError(err)
 	s.Require().NotNil(stream)
@@ -130,7 +130,7 @@ func messageSeqs(arr *httpexpect.Array) []uint64 {
 	return out
 }
 
-func (s *NuiTestSuite) streamMessages(connId, stream, query string) *httpexpect.Array {
+func (s *ApiTestSuite) streamMessages(connId, stream, query string) *httpexpect.Array {
 	req := s.e.GET("/api/connection/" + connId + "/stream/" + stream + "/messages")
 	if query != "" {
 		req = req.WithQueryString(query)
@@ -138,7 +138,7 @@ func (s *NuiTestSuite) streamMessages(connId, stream, query string) *httpexpect.
 	return req.Expect().Status(http.StatusOK).JSON().Array()
 }
 
-func (s *NuiTestSuite) filledKvs(name string) jetstream.KeyValue {
+func (s *ApiTestSuite) filledKvs(name string) jetstream.KeyValue {
 	kv := s.emptyKvs(name)
 	for i := 1; i <= 10; i++ {
 		_, err := kv.Put(s.ctx, "key"+strconv.Itoa(i), []byte("value"+strconv.Itoa(i)))
@@ -147,7 +147,7 @@ func (s *NuiTestSuite) filledKvs(name string) jetstream.KeyValue {
 	return kv
 }
 
-func (s *NuiTestSuite) emptyKvs(name string) jetstream.KeyValue {
+func (s *ApiTestSuite) emptyKvs(name string) jetstream.KeyValue {
 	config := jetstream.KeyValueConfig{
 		Bucket:         name,
 		Description:    "",
@@ -161,7 +161,7 @@ func (s *NuiTestSuite) emptyKvs(name string) jetstream.KeyValue {
 	return kv
 }
 
-func (s *NuiTestSuite) filledObjs(name string) jetstream.ObjectStore {
+func (s *ApiTestSuite) filledObjs(name string) jetstream.ObjectStore {
 	os := s.emptyObjs(name)
 	for i := 1; i <= 10; i++ {
 		_, err := os.PutBytes(s.ctx, "obj"+strconv.Itoa(i), []byte("value"+strconv.Itoa(i)))
@@ -170,7 +170,7 @@ func (s *NuiTestSuite) filledObjs(name string) jetstream.ObjectStore {
 	return os
 }
 
-func (s *NuiTestSuite) emptyObjs(name string) jetstream.ObjectStore {
+func (s *ApiTestSuite) emptyObjs(name string) jetstream.ObjectStore {
 	os, err := s.js.CreateObjectStore(s.ctx, jetstream.ObjectStoreConfig{
 		Bucket:  name,
 		Storage: jetstream.MemoryStorage,
@@ -179,7 +179,7 @@ func (s *NuiTestSuite) emptyObjs(name string) jetstream.ObjectStore {
 	return os
 }
 
-func (s *NuiTestSuite) ensureNoNuiConsumersPending(connId, stream string) {
+func (s *ApiTestSuite) ensureNoConsumersPending(connId, stream string) {
 	time.Sleep(200 * time.Millisecond)
 	s.e.GET("/api/connection/" + connId + "/stream/" + stream + "/consumer").
 		Expect().Status(http.StatusOK).JSON().Array().Length().IsEqual(0)

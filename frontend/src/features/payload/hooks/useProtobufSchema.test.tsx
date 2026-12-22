@@ -12,7 +12,11 @@ vi.mock('@/lib/schemas', () => ({
   loadSchemas: vi.fn(),
   useSchemas: (pick: (state: object) => unknown) => pick({ proto: context.schemas, cddl: [], isLoading: context.isLoading }),
 }))
-vi.mock('@/ui', () => ({ css: {} }))
+vi.mock('@/ui', () => ({
+	css: {},
+	Select: ({ value, options, onChange }: { value: string, options: [string, string][], onChange: (value: string) => void }) =>
+		<select value={value} onChange={e => onChange(e.target.value)}>{options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>,
+}))
 // Monaco needs a DOM; keep the actual card, controls, hooks and row subscription.
 vi.mock('@/ui/CodeEditor', () => ({ CodeEditor: ({ value }: { value: string }) => <pre>{value}</pre> }))
 

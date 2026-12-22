@@ -1,4 +1,4 @@
-package nui
+package api
 
 import (
 	"context"
@@ -23,11 +23,11 @@ type App struct {
 	l    logging.Slogger
 	Host string
 	Port string
-	nui  *Nui
+	svc  *Service
 	ctx  context.Context
 }
 
-func NewServer(host, port string, nui *Nui, l logging.Slogger, isDesktop bool) *App {
+func NewServer(host, port string, svc *Service, l logging.Slogger, isDesktop bool) *App {
 
 	app := &App{
 		App: fiber.New(
@@ -36,7 +36,7 @@ func NewServer(host, port string, nui *Nui, l logging.Slogger, isDesktop bool) *
 			}),
 		Host: host,
 		Port: port,
-		nui:  nui,
+		svc:  svc,
 		l:    l,
 	}
 	sLog, ok := l.(*slog.Logger)

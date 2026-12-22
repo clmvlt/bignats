@@ -88,16 +88,16 @@ describe('writing', () => {
   test('should offer the alternatives of a choice as a switch', () => {
     const markup = form('a = tstr / uint', 'a')
 
-    expect(markup).toContain('<select')
+    expect(markup).toContain('role="combobox"')
     expect(markup).toContain('tstr')
-    expect(markup).toContain('uint')
   })
 
   test('should offer the values of a set as a list', () => {
     const markup = form('color = "red" / "green"', 'color')
 
-    expect(markup).toContain('&quot;red&quot;</option>')
-    expect(markup).toContain('&quot;green&quot;</option>')
+    // les autres valeurs n'existent dans la page qu'une fois le menu ouvert
+    expect(markup).toContain('role="combobox"')
+    expect(markup).toContain('&quot;red&quot;')
   })
 
   test('should show a value the schema pins without an input for it', () => {
@@ -188,7 +188,7 @@ describe('the schemas the guide demonstrates', () => {
 
     expect(markup).toContain('+ note')
     expect(markup).toContain('+ headers')
-    expect(markup).toContain('&quot;shipped&quot;')
+    expect(markup).toContain('&quot;new&quot;')
     expect(markup).toContain('sku')
 
     const value = fromNotation(field, `{

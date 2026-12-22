@@ -1,4 +1,4 @@
-package nui
+package api
 
 import (
 	"context"
@@ -38,12 +38,12 @@ func (a *App) HandleImportCliContextsFromPath(c *fiber.Ctx) error {
 
 func (a *App) ImportCliContextsFromPath(ctx context.Context, path string) (CliConnImportResponse, error) {
 
-	cliContexts, err := a.nui.CliConnImporter.Import(path)
+	cliContexts, err := a.svc.CliConnImporter.Import(path)
 	if err != nil {
 		return CliConnImportResponse{}, err
 	}
 
-	allConnections, err := a.nui.ConnRepo.All()
+	allConnections, err := a.svc.ConnRepo.All()
 	if err != nil {
 		return CliConnImportResponse{}, err
 	}
@@ -81,7 +81,7 @@ func (a *App) importConnFromCliContext(cliContext clicontext.ImportedContextEntr
 	newOne.SetMetadata(IMPORT_METADATA_KEY_TYPE, IMPORT_TYPE_CLI)
 	newOne.SetMetadata(IMPORT_METADATA_KEY_PATH, cliContext.Path)
 	newOne.SetMetadata(IMPORT_METADATA_KEY_DATETIME, time.Now().Format(time.RFC3339))
-	_, err := a.nui.ConnRepo.Save(&newOne)
+	_, err := a.svc.ConnRepo.Save(&newOne)
 	if err != nil {
 		return connection.Connection{}, err
 	}

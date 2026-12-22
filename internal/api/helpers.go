@@ -1,4 +1,4 @@
-package nui
+package api
 
 import (
 	"errors"
@@ -10,7 +10,7 @@ import (
 )
 
 func (a *App) jsOrFail(c *fiber.Ctx) (jetstream.JetStream, bool, error) {
-	conn, err := a.nui.ConnPool.Get(param(c, "connection_id"))
+	conn, err := a.svc.ConnPool.Get(param(c, "connection_id"))
 	if err != nil {
 		return nil, false, a.logAndFiberError(c, err, 422)
 	}

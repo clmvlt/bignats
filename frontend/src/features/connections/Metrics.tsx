@@ -16,7 +16,7 @@ function Stat({ label, value, detail }: { label: string, value: string, detail?:
 
 export function ServerStats({ varz }: { varz: Data }) {
 	const rate = (key: string, format: (n: number | undefined) => string) => {
-		const value = num(varz[`nui_${key}_sec`])
+		const value = num(varz[`rate_${key}_sec`])
 		return value === undefined ? undefined : `${format(value)}${m.perSecond}`
 	}
 	const js = child(varz, 'jetstream')

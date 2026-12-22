@@ -7,9 +7,9 @@ Read and write CBOR in NATS UI, optionally checked against your CDDL schemas.
 1. **Schemas directory**
 
    **Desktop App:**
-   - **Windows**: `%LOCALAPPDATA%\nui-app\cddlschemas\default`
-   - **Linux**: `~/.local/share/nui-app/cddlschemas/default`
-   - **macOS**: `~/Library/Application Support/nui-app/cddlschemas/default`
+   - **Windows**: `%LOCALAPPDATA%\bignats\cddlschemas\default`
+   - **Linux**: `~/.local/share/bignats/cddlschemas/default`
+   - **macOS**: `~/Library/Application Support/bignats/cddlschemas/default`
 
    **Docker / server:** `/cddlschemas/default` (or `--cddl-schemas-path=...`)
 
@@ -74,10 +74,10 @@ GIFs are under [`../../docs/images`](docs/images/). Schemas used: `person.cddl`,
 ```bash
 cd frontend && npx vitest run src/utils/cbor src/utils/editor.test.ts src/components/formatters/cbor
 go test ./internal/schemas/cddlschema/...
-go test ./tests/ -run 'TestNuiTestSuite/TestCddlschemas'
+go test ./tests/ -run 'TestApiTestSuite/TestCddlschemas'
 ```
 
-Live round-trip (needs NATS + NUI): `NUI_E2E=1 npx vitest run src/utils/cbor/e2e.test.ts`
+Live round-trip (needs NATS + Bignats): `BIGNATS_E2E=1 npx vitest run src/utils/cbor/e2e.test.ts`
 
 ## Troubleshooting
 

@@ -1,6 +1,6 @@
 ## CLI IMPORT
 
-Nui connection  that manages one or more underlying NATS servers connections
+Connection  that manages one or more underlying NATS servers connections
 
 ```typescript
 CliImport

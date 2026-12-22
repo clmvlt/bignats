@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/clmvlt/bignats/internal/api"
 	"github.com/clmvlt/bignats/internal/connection"
-	"github.com/clmvlt/bignats/internal/nui"
 	docstore "github.com/clmvlt/bignats/pkg/storage"
 	"github.com/dgraph-io/badger/v4"
 	c "github.com/ostafen/clover/v2"
@@ -17,10 +17,10 @@ import (
 // legacy Badger defaults (badger.DefaultOptions) under the tweaked options used by
 // docstore.NewDocStore (smaller value-log segment and block cache; see pkg/storage/docstore.go).
 //
-// Each phase restarts the NUI server via startNuiServer with custom options because s.e is
+// Each phase restarts the Bignats server via startApiServer with custom options because s.e is
 // first wired to the suite's in-memory store from SetupTest, while this test must swap
 // on-disk stores between phases.
-func (s *NuiTestSuite) TestStorage() {
+func (s *ApiTestSuite) TestStorage() {
 	dir := s.T().TempDir()
 	want := s.storageTestConnection()
 	e := s.e
@@ -37,7 +37,7 @@ func (s *NuiTestSuite) TestStorage() {
 		Status(http.StatusOK).
 		JSON().Decode(&saved)
 	s.Require().NotEmpty(saved.Id)
-	s.stopNuiServer()
+	s.stopApiServer()
 	s.Require().NoError(legacy.Close())
 
 	// Upgrade path: open the same directory with NewDocStore and read the legacy record.
@@ -48,7 +48,7 @@ func (s *NuiTestSuite) TestStorage() {
 		Expect().
 		Status(http.StatusOK).
 		JSON().Decode(&got)
-	s.stopNuiServer()
+	s.stopApiServer()
 	s.Equal(saved, got)
 
 	// Mutate through the new store to ensure read/write keeps working after migration.
@@ -62,14 +62,14 @@ func (s *NuiTestSuite) TestStorage() {
 		Expect().
 		Status(http.StatusOK).
 		JSON().Decode(&updated)
-	s.stopNuiServer()
+	s.stopApiServer()
 	s.Equal(got, updated)
 	s.Require().NoError(db.Close())
 
 	// Restart with tweaked options and confirm updates survived a close/reopen cycle.
 	db = s.openDocStore(dir)
 	s.startStorageServer(db)
-	defer s.stopNuiServer()
+	defer s.stopApiServer()
 	e.GET("/api/connection/" + saved.Id).
 		Expect().
 		Status(http.StatusOK).
@@ -77,13 +77,13 @@ func (s *NuiTestSuite) TestStorage() {
 	s.Equal(updated, got)
 }
 
-func (s *NuiTestSuite) startStorageServer(db *docstore.DB) {
-	s.startNuiServer(
-		nui.WithDocStore(db),
+func (s *ApiTestSuite) startStorageServer(db *docstore.DB) {
+	s.startApiServer(
+		api.WithDocStore(db),
 	)
 }
 
-func (s *NuiTestSuite) storageTestConnection() *connection.Connection {
+func (s *ApiTestSuite) storageTestConnection() *connection.Connection {
 	// Large JWT forces auth payload into Badger's value log, matching real user credentials.
 	return &connection.Connection{
 		Name:          "legacy",
@@ -94,8 +94,8 @@ func (s *NuiTestSuite) storageTestConnection() *connection.Connection {
 	}
 }
 
-// openLegacyDocStore opens Badger with unmodified defaults, as older nui releases did.
-func (s *NuiTestSuite) openLegacyDocStore(dir string) *docstore.DB {
+// openLegacyDocStore opens Badger with unmodified defaults, as older releases did.
+func (s *ApiTestSuite) openLegacyDocStore(dir string) *docstore.DB {
 	store, err := badgerstore.OpenWithOptions(badger.DefaultOptions(dir))
 	s.Require().NoError(err)
 	legacy, err := c.OpenWithStore(store)
@@ -106,7 +106,7 @@ func (s *NuiTestSuite) openLegacyDocStore(dir string) *docstore.DB {
 }
 
 // openDocStore opens the same on-disk path with current production Badger tuning.
-func (s *NuiTestSuite) openDocStore(dir string) *docstore.DB {
+func (s *ApiTestSuite) openDocStore(dir string) *docstore.DB {
 	db, err := docstore.NewDocStore(dir)
 	s.Require().NoError(err)
 	s.T().Cleanup(func() { _ = db.Close() })

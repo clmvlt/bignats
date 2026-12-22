@@ -73,5 +73,5 @@ func CalculateRate(lastMetric, currentMetric any, timeDiff time.Duration) float6
 }
 
 func rateName(metric string) string {
-	return "nui_" + metric + "_sec"
+	return "rate_" + metric + "_sec"
 }

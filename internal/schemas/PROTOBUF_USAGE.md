@@ -7,9 +7,9 @@ Decode binary protobuf messages in NATS UI using your own schemas.
 1. **Locate the schemas directory**:
 
    **Desktop App:**
-   - **Windows**: `%LOCALAPPDATA%\nui-app\protoschemas\default`
-   - **Linux**: `~/.local/share/nui-app/protoschemas/default`
-   - **macOS**: `~/Library/Application Support/nui-app/protoschemas/default`
+   - **Windows**: `%LOCALAPPDATA%\bignats\protoschemas\default`
+   - **Linux**: `~/.local/share/bignats/protoschemas/default`
+   - **macOS**: `~/Library/Application Support/bignats/protoschemas/default`
 
    **Docker/Container:**
    - Path inside container: `/protoschemas/default`

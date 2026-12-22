@@ -30,15 +30,18 @@ export function useAction<V = void, R = unknown>(
 	run: (variables: V) => Promise<R>,
 	options: { done?: string | ((result: R, variables: V) => string | undefined), failed: string, refresh?: unknown[][], onSuccess?: (result: R, variables: V) => void },
 ) {
+	const refresh = () => { for (const queryKey of options.refresh ?? []) void queryClient.invalidateQueries({ queryKey }) }
 	return useMutation({
 		mutationFn: run,
 		onSuccess: (result, variables) => {
-			for (const queryKey of options.refresh ?? []) void queryClient.invalidateQueries({ queryKey })
+			refresh()
 			const text = typeof options.done === 'function' ? options.done(result, variables) : options.done
 			if (text) { toast('success', text); log('success', text) }
 			options.onSuccess?.(result, variables)
 		},
 		onError: e => {
+			// une action interrompue a pu en faire une partie
+			refresh()
 			toast('error', options.failed, messageOf(e))
 			log('error', options.failed, messageOf(e))
 		},

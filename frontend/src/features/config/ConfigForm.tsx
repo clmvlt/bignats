@@ -4,20 +4,30 @@ import { t } from '@/i18n/fr'
 import { BYTES, NS, splitBytes, splitDuration, type ByteUnit, type DurationUnit } from '@/lib/format'
 import { Button, css, DetailPanel, Field, Input, Select, SwitchField, Textarea } from '@/ui'
 import { CodeEditor } from '@/ui/CodeEditor'
+import { FORBIDDEN } from './chars'
+import { ListField, NameField } from './inputs'
 
 export interface ConfigField {
 	key: string
 	label: string
-	kind: 'text' | 'number' | 'duration' | 'bytes' | 'switch' | 'select' | 'lines' | 'map' | 'datetime'
+	kind: 'text' | 'number' | 'duration' | 'bytes' | 'switch' | 'select' | 'name' | 'subjects' | 'map' | 'datetime'
 	help?: string
+	placeholder?: string
+	/** Pour `name` : caractère refusé à la saisie. */
+	forbidden?: RegExp
 	options?: readonly (readonly [string, string])[]
 	/** NATS refuse de modifier ce champ après la création. */
 	createOnly?: boolean
-	/** Valeur envoyée quand le champ est vide : -1 pour « illimité » dans les limites de stream. */
+	/** Valeur envoyée quand le champ est vide : -1 pour illimité dans les limites de stream. */
 	empty?: number
 	showIf?: (config: Config) => boolean
 }
-export interface ConfigSection { title: string, fields: ConfigField[] }
+export interface ConfigSection {
+	title: string
+	fields: ConfigField[]
+	/** Champs essentiels : un par ligne, sur toute la largeur. */
+	stacked?: boolean
+}
 
 const text = (v: unknown) => v == null ? '' : String(v)
 const isEmpty = (v: unknown, field: ConfigField) => v == null || v === 0 || v === field.empty
@@ -73,7 +83,8 @@ function FieldInput({ field, config, editing, onChange }: { field: ConfigField, 
 			onChange={e => onChange(e.target.value === '' ? field.empty ?? 0 : Math.round(Number(e.target.value)))} />)
 		case 'datetime': return wrap(<Input type="datetime-local" step={1} value={toLocalInput(value)} disabled={disabled}
 			onChange={e => onChange(e.target.value ? new Date(e.target.value).toISOString() : undefined)} />)
-		case 'lines': return wrap(<LinesInput initial={((value ?? []) as string[]).join('\n')} disabled={disabled} parse={parseLines} onChange={onChange} />)
+		case 'name': return <NameField label={field.label} help={help} placeholder={field.placeholder} forbidden={field.forbidden ?? FORBIDDEN.name} disabled={disabled} value={text(value)} onChange={onChange} />
+		case 'subjects': return <ListField label={field.label} help={help} placeholder={field.placeholder} addLabel={t.config.addSubject} forbidden={FORBIDDEN.subject} disabled={disabled} initial={(value ?? []) as string[]} onChange={onChange} />
 		case 'map': return wrap(<LinesInput initial={showMap(value)} disabled={disabled} parse={parseMap} onChange={onChange} placeholder="cle=valeur" />)
 		case 'duration': return wrap(<UnitInput<DurationUnit> field={field} value={value} units={NS} split={splitDuration} disabled={disabled} onChange={onChange} />)
 		case 'bytes': return wrap(<UnitInput<ByteUnit> field={field} value={value} units={BYTES} split={splitBytes} disabled={disabled} onChange={onChange} />)
@@ -132,7 +143,7 @@ export function ConfigForm({ title, sections, initial, editing, busy, onSave, on
 					return fields.length > 0 && (
 						<section key={section.title} className={css.section}>
 							<h3>{section.title}</h3>
-							<div className={css.grid2}>
+							<div className={section.stacked ? css.stacked : css.grid2}>
 								{fields.map(f => <FieldInput key={`${f.key}-${resetCount}`} field={f} config={config} editing={editing} onChange={v => setConfig(c => ({ ...c, [f.key]: v }))} />)}
 							</div>
 						</section>

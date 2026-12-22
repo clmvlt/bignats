@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Eraser, Trash2 } from 'lucide-react'
+import { Broom, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { streams as api } from '@/api'
 import type { Config } from '@/api/types'
@@ -26,8 +26,8 @@ export function StreamView({ conn, name }: { conn: string, name: string }) {
 				<>
 					<Header title={name} subtitle={t.streams.summary(formatNumber(stream.state.messages), formatBytes(stream.state.bytes), stream.state.consumer_count)}>
 						{stream.config.deny_purge
-							? <IconButton icon={Eraser} label={t.streams.purge} reason={t.streams.purgeDenied} />
-							: <Button icon={Eraser} onClick={() => setPurging(true)}>{t.streams.purge}</Button>}
+							? <IconButton danger icon={Broom} label={t.streams.purge} reason={t.streams.purgeDenied} />
+							: <Button icon={Broom} onClick={() => setPurging(true)}>{t.streams.purge}</Button>}
 						<Button variant="danger" icon={Trash2} onClick={() => void remove(stream)}>{t.streams.remove}</Button>
 					</Header>
 					<Tabs tabs={[

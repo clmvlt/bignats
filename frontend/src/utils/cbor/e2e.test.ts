@@ -1,9 +1,9 @@
 /**
- * End-to-end check: publishes through the BIGNATS API and reads the bytes back
+ * End-to-end check: publishes through the Bignats API and reads the bytes back
  * from JetStream, so the CBOR the send card writes is the CBOR the message
  * list reads.
  *
- * Skipped unless BIGNATS_E2E is set. Needs JetStream on :4222, BIGNATS on :31411,
+ * Skipped unless BIGNATS_E2E is set. Needs JetStream on :4222, Bignats on :31411,
  * and person.cddl in the schemas directory:
  *
  *   nats-server -js
@@ -65,7 +65,7 @@ async function received(): Promise<string[]> {
   return messages.map((message: { payload: string }) => atob(message.payload))
 }
 
-describe.runIf(process.env.BIGNATS_E2E)('CBOR over the BIGNATS API', () => {
+describe.runIf(process.env.BIGNATS_E2E)('CBOR over the Bignats API', () => {
 
   beforeAll(async () => {
     const schemas = await api('/cddl')

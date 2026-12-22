@@ -9,11 +9,11 @@ interface Prefs {
 	theme: Theme
 	/** Nombre de messages chargés à chaque page. */
 	pageSize: number
-	/** Format d'affichage retenu pour chaque stream, bucket ou écran live. */
-	formats: Record<string, MSG_FORMAT>
+	/** Derniers choix faits dans les écrans : format, tri, point de départ… */
+	choices: Record<string, unknown>
 }
 
-export const usePrefs = create<Prefs>()(persist((): Prefs => ({ theme: 'system', pageSize: 100, formats: {} }), { name: 'bignats-prefs' }))
+export const usePrefs = create<Prefs>()(persist((): Prefs => ({ theme: 'system', pageSize: 100, choices: {} }), { name: 'bignats-prefs' }))
 
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
 
@@ -26,7 +26,11 @@ export function useResolvedTheme(): 'light' | 'dark' {
 	return theme === 'system' ? (dark ? 'dark' : 'light') : theme
 }
 
-export function useFormat(scope: string): [MSG_FORMAT, (format: MSG_FORMAT) => void] {
-	const format = usePrefs(s => s.formats[scope]) ?? MSG_FORMAT.JSON
-	return [format, next => usePrefs.setState(s => ({ formats: { ...s.formats, [scope]: next } }))]
+/** Comme `useState`, mais le choix est repris à la prochaine visite, même après un redémarrage. */
+export function useSaved<T>(key: string, initial: T): [T, (value: T) => void] {
+	const value = usePrefs(s => s.choices[key]) as T | undefined
+	return [value === undefined ? initial : value, next => usePrefs.setState(s => ({ choices: { ...s.choices, [key]: next } }))]
 }
+
+/** Dernier format de lecture choisi, commun à tous les écrans. */
+export const useFormat = () => useSaved('format', MSG_FORMAT.JSON)

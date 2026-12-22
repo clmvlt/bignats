@@ -1,4 +1,4 @@
-package nui
+package api
 
 import (
 	"path/filepath"
@@ -12,7 +12,7 @@ import (
 	"github.com/clmvlt/bignats/pkg/logging"
 )
 
-type Nui struct {
+type Service struct {
 	ConnRepo         connection.ConnRepo
 	ConnPool         connection.Pool[*connection.NatsConn]
 	ProtoRepo        protoschema.ProtoRepo
@@ -23,7 +23,7 @@ type Nui struct {
 	l                logging.Slogger
 }
 
-func New(opts ...Option) (*Nui, error) {
+func New(opts ...Option) (*Service, error) {
 	cfg, err := newConfig(opts...)
 	if err != nil {
 		return nil, err
@@ -46,7 +46,7 @@ func New(opts ...Option) (*Nui, error) {
 	}
 
 	metricsCollector := metrics.NewCollector(connRepo, cfg.connBuilder())
-	return &Nui{
+	return &Service{
 		ConnRepo:         connRepo,
 		ConnPool:         connPool,
 		ProtoRepo:        protoRepo,
@@ -74,7 +74,7 @@ func newCddlRepo(path string, logger logging.Slogger) (cddlschema.CddlRepo, erro
 	return cddlschema.NewFileSystemCddlRepo(dir, logger)
 }
 
-func Setup(dbPath, protoschemasPath, cddlschemasPath string, logger logging.Slogger) (*Nui, error) {
+func Setup(dbPath, protoschemasPath, cddlschemasPath string, logger logging.Slogger) (*Service, error) {
 	return New(
 		WithDBPath(dbPath),
 		WithProtoSchemasPath(protoschemasPath),

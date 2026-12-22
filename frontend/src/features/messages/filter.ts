@@ -3,6 +3,14 @@ import type { Message } from '@/api/types'
 
 export type From = { kind: 'last' } | { kind: 'seq', seq: number } | { kind: 'date', date: string }
 
+/** Point de départ choisi ; une saisie vide ou invalide revient aux plus récents. */
+export function parseFrom(kind: From['kind'], text: string): From {
+	const date = new Date(text)
+	if (kind === 'seq' && /^[1-9]\d*$/.test(text)) return { kind, seq: Number(text) }
+	if (kind === 'date' && !isNaN(date.getTime())) return { kind, date: date.toISOString() }
+	return { kind: 'last' }
+}
+
 /** Sans point de départ, on lit du plus récent au plus ancien ; sinon dans l'ordre de réception. */
 export const isBackward = (from: From) => from.kind === 'last'
 

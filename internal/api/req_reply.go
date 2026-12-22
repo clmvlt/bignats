@@ -1,4 +1,4 @@
-package nui
+package api
 
 import (
 	"github.com/gofiber/fiber/v2"
@@ -17,7 +17,7 @@ func (a *App) HandleRequest(c *fiber.Ctx) error {
 	if param(c, "id") == "" {
 		return c.Status(422).JSON("id is required")
 	}
-	conn, err := a.nui.ConnPool.Get(param(c, "id"))
+	conn, err := a.svc.ConnPool.Get(param(c, "id"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 404)
 	}

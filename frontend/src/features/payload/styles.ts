@@ -108,16 +108,6 @@ export const styles = {
     borderRadius: "3px",
   } as CSSProperties,
 
-  select: {
-    padding: "4px 8px",
-    fontSize: "12px",
-    backgroundColor: "var(--bg)",
-    color: "var(--fg)",
-    border: "1px solid var(--border-strong)",
-    borderRadius: "3px",
-    minWidth: "180px",
-  } as CSSProperties,
-
   noSchemasMessage: {
     color: "var(--fg-soft)",
     fontStyle: "italic",
@@ -335,15 +325,6 @@ export const styles = {
     color: "var(--fg-soft)",
     backgroundColor: "var(--bg-soft)",
     border: "1px solid var(--border)",
-    borderRadius: "3px",
-  } as CSSProperties,
-
-  selectSmall: {
-    padding: "3px 6px",
-    fontSize: "12px",
-    backgroundColor: "var(--bg)",
-    color: "var(--fg)",
-    border: "1px solid var(--border-strong)",
     borderRadius: "3px",
   } as CSSProperties,
 

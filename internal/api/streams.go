@@ -1,4 +1,4 @@
-package nui
+package api
 
 import (
 	"bytes"
@@ -125,43 +125,86 @@ type purgeRequest struct {
 	Seq     *uint64 `json:"seq"`
 	Keep    *uint64 `json:"keep"`
 	Subject *string `json:"subject"`
+	// Last deletes the most recent messages, which NATS itself cannot purge.
+	Last *uint64 `json:"last"`
 }
 
 // parsePurgeOptions refuses anything it does not understand: an option that is
 // silently dropped widens the purge, up to the whole stream.
-func parsePurgeOptions(body []byte) ([]jetstream.StreamPurgeOpt, error) {
-	var options []jetstream.StreamPurgeOpt
+func parsePurgeOptions(body []byte) (options []jetstream.StreamPurgeOpt, last uint64, err error) {
 	if len(bytes.TrimSpace(body)) == 0 {
-		return options, nil
+		return nil, 0, nil
 	}
 	req := purgeRequest{}
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&req); err != nil {
-		return nil, err
+		return nil, 0, err
+	}
+	if req.Last != nil {
+		if *req.Last == 0 {
+			return nil, 0, errors.New("last must be greater than 0")
+		}
+		if req.Seq != nil || req.Keep != nil || req.Subject != nil {
+			return nil, 0, errors.New("last cannot be used with another option")
+		}
+		return nil, *req.Last, nil
 	}
 	if req.Seq != nil && req.Keep != nil {
-		return nil, errors.New("seq and keep cannot be used together")
+		return nil, 0, errors.New("seq and keep cannot be used together")
 	}
 	if req.Seq != nil {
 		if *req.Seq == 0 {
-			return nil, errors.New("seq must be greater than 0")
+			return nil, 0, errors.New("seq must be greater than 0")
 		}
 		options = append(options, jetstream.WithPurgeSequence(*req.Seq))
 	}
 	if req.Keep != nil {
 		if *req.Keep == 0 {
-			return nil, errors.New("keep must be greater than 0")
+			return nil, 0, errors.New("keep must be greater than 0")
 		}
 		options = append(options, jetstream.WithPurgeKeep(*req.Keep))
 	}
 	if req.Subject != nil {
 		if *req.Subject == "" {
-			return nil, errors.New("subject cannot be empty")
+			return nil, 0, errors.New("subject cannot be empty")
 		}
 		options = append(options, jetstream.WithPurgeSubject(*req.Subject))
 	}
-	return options, nil
+	return options, 0, nil
+}
+
+// purgeLast deletes the count most recent messages. Messages that arrive in the
+// meantime are kept: the range is fixed by the state read at the start.
+func purgeLast(ctx context.Context, stream jetstream.Stream, count uint64) error {
+	info, err := stream.Info(ctx, jetstream.WithDeletedDetails(true))
+	if err != nil {
+		return err
+	}
+	if count >= info.State.Msgs {
+		return stream.Purge(ctx, jetstream.WithPurgeSequence(info.State.LastSeq+1))
+	}
+	gone := make(map[uint64]struct{}, len(info.State.Deleted))
+	for _, seq := range info.State.Deleted {
+		gone[seq] = struct{}{}
+	}
+	for seq, done := info.State.LastSeq, uint64(0); done < count && seq >= info.State.FirstSeq && seq > 0; seq-- {
+		if _, ok := gone[seq]; ok {
+			continue
+		}
+		// a message that expired or was deleted since the start still counts
+		if err := stream.DeleteMsg(ctx, seq); err != nil && !errors.Is(err, jetstream.ErrMsgNotFound) && !isSeqNotFound(err) {
+			return fmt.Errorf("%d of %d messages deleted: %w", done, count, err)
+		}
+		done++
+	}
+	return nil
+}
+
+// isSeqNotFound recognises the answer the server gives for a sequence that is gone.
+func isSeqNotFound(err error) bool {
+	var apiErr *jetstream.APIError
+	return errors.As(err, &apiErr) && apiErr.ErrorCode == 10043
 }
 
 func (a *App) HandlePurgeStream(c *fiber.Ctx) error {
@@ -177,11 +220,15 @@ func (a *App) HandlePurgeStream(c *fiber.Ctx) error {
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
-	options, err := parsePurgeOptions(c.Body())
+	options, last, err := parsePurgeOptions(c.Body())
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
-	err = stream.Purge(c.Context(), options...)
+	if last > 0 {
+		err = purgeLast(c.Context(), stream, last)
+	} else {
+		err = stream.Purge(c.Context(), options...)
+	}
 	if err != nil {
 		return a.logAndFiberError(c, err, 500)
 	}
@@ -189,7 +236,7 @@ func (a *App) HandlePurgeStream(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleSealStream(c *fiber.Ctx) error {
-	//conn, err := a.nui.ConnPool.Get(param(c, "connection_id"))
+	//conn, err := a.svc.ConnPool.Get(param(c, "connection_id"))
 	//if err != nil {
 	//	return a.logAndFiberError(c,err,404)
 	//}

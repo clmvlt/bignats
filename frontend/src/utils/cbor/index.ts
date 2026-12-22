@@ -36,7 +36,7 @@ export function compileCddl(content: string): CompileResult {
   return result
 }
 
-/** Convert a NUI binary-string payload (one character per byte) to bytes */
+/** Convert a Bignats binary-string payload (one character per byte) to bytes */
 export function binaryStringToBytes(binaryString: string): Uint8Array {
   const bytes = new Uint8Array(binaryString.length)
   for (let i = 0; i < binaryString.length; i++) {
@@ -177,7 +177,7 @@ export function encodeCborPayload(
     return { success: false, error: `CBOR encode failed: ${errorMessage(error)}` }
   }
 
-  // NUI reads a payload back as a single item, so refuse to write a sequence
+  // Bignats reads a payload back as a single item, so refuse to write a sequence
   if (decodeSequence(bytes)) {
     return { success: false, error: 'CBOR encode failed: expected a single CBOR item' }
   }

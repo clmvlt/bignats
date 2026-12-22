@@ -2,14 +2,13 @@ import { useState } from 'react'
 import { kv as api } from '@/api'
 import type { KvEntry } from '@/api/types'
 import { EditFormatSelect, isEditable, PayloadEditor } from '@/features/payload/PayloadEditor'
-import { displayPayload } from '@/features/payload/format'
+import { editableText } from '@/features/payload/format'
 import { t } from '@/i18n/fr'
 import { NS } from '@/lib/format'
+import { useSaved } from '@/lib/prefs'
 import { useAction } from '@/lib/query'
 import { Button, css, DetailPanel, Field, Input } from '@/ui'
-import { toCborNotation } from '@/utils/cbor'
 import { MSG_FORMAT, toPayload } from '@/utils/editor'
-import { isUtf8 } from '@/utils/string'
 
 interface Props {
 	conn: string
@@ -22,17 +21,12 @@ interface Props {
 	onClose: () => void
 }
 
-/** Texte à éditer, ou `null` si ce format abîmerait le contenu. */
-function editable(payload: string, format: MSG_FORMAT): string | null {
-	if (format === MSG_FORMAT.CBOR) return payload && toCborNotation(payload)
-	return isUtf8(payload) ? displayPayload(payload, format).text : null
-}
-
-export function ValueForm({ conn, bucket, entry, initialFormat = MSG_FORMAT.JSON, allowTtl, onDone, onClose }: Props) {
+export function ValueForm({ conn, bucket, entry, initialFormat, allowTtl, onDone, onClose }: Props) {
 	const [key, setKey] = useState(entry?.key ?? '')
 	const [ttl, setTtl] = useState('')
-	const [format, setFormat] = useState(isEditable(initialFormat) ? initialFormat : MSG_FORMAT.JSON)
-	const [text, setText] = useState(() => editable(entry?.payload ?? '', format))
+	const [savedFormat, setSavedFormat] = useSaved('editFormat', MSG_FORMAT.JSON)
+	const [format, setFormat] = useState(initialFormat && isEditable(initialFormat) ? initialFormat : savedFormat)
+	const [text, setText] = useState(() => editableText(entry?.payload ?? '', format))
 
 	const save = useAction(async () => {
 		const { payload, error } = toPayload(text ?? '', format)
@@ -42,8 +36,9 @@ export function ValueForm({ conn, bucket, entry, initialFormat = MSG_FORMAT.JSON
 
 	const changeFormat = (next: MSG_FORMAT) => {
 		// passer d'un format texte à un autre garde la saisie ; le CBOR se relit depuis la valeur
-		if (text === null || next === MSG_FORMAT.CBOR || format === MSG_FORMAT.CBOR) setText(editable(entry?.payload ?? '', next))
+		if (text === null || next === MSG_FORMAT.CBOR || format === MSG_FORMAT.CBOR) setText(editableText(entry?.payload ?? '', next))
 		setFormat(next)
+		setSavedFormat(next)
 	}
 	const validKey = /^[-/_=.a-zA-Z0-9]+$/.test(key.trim()) && !/^\.|\.$/.test(key.trim())
 

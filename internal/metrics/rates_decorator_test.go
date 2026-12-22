@@ -30,8 +30,8 @@ func TestRatesDecorator_FirstCall(t *testing.T) {
 	assert.Equal(t, int64(1000), result["in_bytes"])
 	assert.Equal(t, int64(500), result["out_bytes"])
 	// Rate metrics should be nil on first call
-	assert.Nil(t, result["nui_in_msgs_sec"])
-	assert.Nil(t, result["nui_out_msgs_sec"])
+	assert.Nil(t, result["rate_in_msgs_sec"])
+	assert.Nil(t, result["rate_out_msgs_sec"])
 }
 
 func TestRatesDecorator_NormalRate(t *testing.T) {
@@ -63,10 +63,10 @@ func TestRatesDecorator_NormalRate(t *testing.T) {
 	result, err := decorator.Decorate(metrics2)
 	require.NoError(t, err)
 
-	assert.Equal(t, float64(50), result["nui_in_msgs_sec"], "in_msgs rate should be 50 msg/sec")
-	assert.Equal(t, float64(30), result["nui_out_msgs_sec"], "out_msgs rate should be 30 msg/sec")
-	assert.Equal(t, float64(500), result["nui_in_bytes_sec"], "in_bytes rate should be 500 bytes/sec")
-	assert.Equal(t, float64(300), result["nui_out_bytes_sec"], "out_bytes rate should be 300 bytes/sec")
+	assert.Equal(t, float64(50), result["rate_in_msgs_sec"], "in_msgs rate should be 50 msg/sec")
+	assert.Equal(t, float64(30), result["rate_out_msgs_sec"], "out_msgs rate should be 30 msg/sec")
+	assert.Equal(t, float64(500), result["rate_in_bytes_sec"], "in_bytes rate should be 500 bytes/sec")
+	assert.Equal(t, float64(300), result["rate_out_bytes_sec"], "out_bytes rate should be 300 bytes/sec")
 }
 
 func TestRatesDecorator_TooLongInterval(t *testing.T) {
@@ -98,8 +98,8 @@ func TestRatesDecorator_TooLongInterval(t *testing.T) {
 	assert.Equal(t, int64(150), result["in_msgs"], "Should return original value for long intervals")
 	assert.Equal(t, int64(80), result["out_msgs"], "Should return original value for long intervals")
 	// Rate metrics should be nil for long intervals
-	assert.Nil(t, result["nui_in_msgs_sec"])
-	assert.Nil(t, result["nui_out_msgs_sec"])
+	assert.Nil(t, result["rate_in_msgs_sec"])
+	assert.Nil(t, result["rate_out_msgs_sec"])
 }
 
 func TestRatesDecorator_MissingMetrics(t *testing.T) {
@@ -129,14 +129,14 @@ func TestRatesDecorator_MissingMetrics(t *testing.T) {
 	require.NoError(t, err)
 
 	// Should calculate rate for in_msgs
-	assert.Equal(t, float64(50), result["nui_in_msgs_sec"], "Should calculate rate for existing metric")
+	assert.Equal(t, float64(50), result["rate_in_msgs_sec"], "Should calculate rate for existing metric")
 
 	// Should keep original value for new metric
 	assert.Equal(t, int64(1000), result["in_bytes"], "Should keep original value for new metric")
 
 	// Missing metric should not be in result
 	assert.NotContains(t, result, "out_msgs")
-	assert.Nil(t, result["nui_out_msgs_sec"])
+	assert.Nil(t, result["rate_out_msgs_sec"])
 }
 
 func TestRatesDecorator_HighFrequency(t *testing.T) {
@@ -164,8 +164,8 @@ func TestRatesDecorator_HighFrequency(t *testing.T) {
 	result, err := decorator.Decorate(metrics2)
 	require.NoError(t, err)
 
-	assert.Equal(t, float64(100), result["nui_in_msgs_sec"], "High frequency rate calculation should work")
-	assert.Equal(t, float64(50), result["nui_out_msgs_sec"], "High frequency rate calculation should work")
+	assert.Equal(t, float64(100), result["rate_in_msgs_sec"], "High frequency rate calculation should work")
+	assert.Equal(t, float64(50), result["rate_out_msgs_sec"], "High frequency rate calculation should work")
 }
 
 func TestRatesDecorator_DecreasingValues(t *testing.T) {
@@ -194,8 +194,8 @@ func TestRatesDecorator_DecreasingValues(t *testing.T) {
 	require.NoError(t, err)
 
 	// Should handle negative rates as 0
-	assert.Equal(t, float64(0), result["nui_in_msgs_sec"], "Should handle counter reset with 0")
-	assert.Equal(t, float64(0), result["nui_out_msgs_sec"], "Should handle counter reset with 0")
+	assert.Equal(t, float64(0), result["rate_in_msgs_sec"], "Should handle counter reset with 0")
+	assert.Equal(t, float64(0), result["rate_out_msgs_sec"], "Should handle counter reset with 0")
 }
 
 func TestRatesDecorator_InvalidTimeFormat(t *testing.T) {
@@ -245,12 +245,12 @@ func TestRatesDecorator_AllRateMetrics(t *testing.T) {
 	require.NoError(t, err)
 
 	expectedRates := map[string]float64{
-		"nui_in_msgs_sec":    50,
-		"nui_out_msgs_sec":   30,
-		"nui_in_bytes_sec":   1000,
-		"nui_out_bytes_sec":  500,
-		"nui_in_errors_sec":  5,
-		"nui_out_errors_sec": 3,
+		"rate_in_msgs_sec":    50,
+		"rate_out_msgs_sec":   30,
+		"rate_in_bytes_sec":   1000,
+		"rate_out_bytes_sec":  500,
+		"rate_in_errors_sec":  5,
+		"rate_out_errors_sec": 3,
 	}
 
 	for metric, expectedRate := range expectedRates {
@@ -284,8 +284,8 @@ func TestRatesDecorator_ZeroCurrentValue(t *testing.T) {
 	require.NoError(t, err)
 
 	// Should return 0 when current value is 0
-	assert.Equal(t, float64(0), result["nui_in_msgs_sec"], "Should return 0 rate when current value is 0")
-	assert.Equal(t, float64(0), result["nui_out_msgs_sec"], "Should return 0 rate when current value is 0")
+	assert.Equal(t, float64(0), result["rate_in_msgs_sec"], "Should return 0 rate when current value is 0")
+	assert.Equal(t, float64(0), result["rate_out_msgs_sec"], "Should return 0 rate when current value is 0")
 }
 
 func TestRatesDecorator_SubSecondInterval(t *testing.T) {
@@ -313,6 +313,6 @@ func TestRatesDecorator_SubSecondInterval(t *testing.T) {
 	result, err := decorator.Decorate(metrics2)
 	require.NoError(t, err)
 
-	assert.Equal(t, float64(50), result["nui_in_msgs_sec"], "Sub-second interval rate calculation should work")
-	assert.Equal(t, float64(20), result["nui_out_msgs_sec"], "Sub-second interval rate calculation should work")
+	assert.Equal(t, float64(50), result["rate_in_msgs_sec"], "Sub-second interval rate calculation should work")
+	assert.Equal(t, float64(20), result["rate_out_msgs_sec"], "Sub-second interval rate calculation should work")
 }

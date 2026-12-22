@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Eraser, Pause, Play, Plus, Radio, X } from 'lucide-react'
+import { Broom, Pause, Play, Plus, Radio, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { connections as api } from '@/api'
 import { MessageDetail } from '@/features/messages/MessageDetail'
@@ -21,7 +21,7 @@ export function LiveView({ conn }: { conn: string }) {
 	const [subject, setSubject] = useState('')
 	const [search, setSearch] = useState('')
 	const [active, setActive] = useState<LiveMessage | null>(null)
-	const [format, setFormat] = useFormat(`${conn}/live`)
+	const [format, setFormat] = useFormat()
 
 	const subjects = useMemo(() => (connection?.subscriptions ?? []).map(s => s.subject), [connection])
 	const key = subjects.join('\n')
@@ -72,14 +72,14 @@ export function LiveView({ conn }: { conn: string }) {
 					</section>
 					<section className={css.section} style={{ flex: '1 0 auto' }}><h3>{t.publish.title}</h3><PublishForm conn={conn} /></section>
 				</aside>
-				<Split id="live" detail={active && <MessageDetail message={active} title={active.subject} format={format} onFormat={setFormat} onClose={() => setActive(null)} />}>
+				<Split id="live" detail={active && <MessageDetail conn={conn} message={active} title={active.subject} format={format} onFormat={setFormat} onClose={() => setActive(null)} />}>
 					<div className={css.toolbar}>
 						<SearchInput value={search} onChange={setSearch} />
 						<FormatSelect value={format} onChange={setFormat} />
 						<span className={css.soft}>{t.live.count(formatNumber(messages.length))}</span>
 						<span className={css.spacer} />
 						<IconButton icon={paused ? Play : Pause} active={paused} label={paused ? t.live.resume : t.live.pause} onClick={() => setPaused(conn, !paused)} />
-						<Button icon={Eraser} disabled={!messages.length} onClick={() => { clearLive(conn); setActive(null) }}>{t.live.clear}</Button>
+						<Button icon={Broom} disabled={!messages.length} onClick={() => { clearLive(conn); setActive(null) }}>{t.live.clear}</Button>
 					</div>
 					{paused && <p className={css.note}>{t.live.paused}</p>}
 					<DataTable label={t.live.title} columns={columns} rows={rows} rowKey={m => String(m.id)} activeKey={active && String(active.id)} onActivate={setActive}

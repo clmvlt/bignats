@@ -1,4 +1,4 @@
-import { Eraser, ScrollText } from 'lucide-react'
+import { Broom, ScrollText } from 'lucide-react'
 import { useState } from 'react'
 import { t } from '@/i18n/fr'
 import { formatDate } from '@/lib/format'
@@ -19,7 +19,7 @@ export function JournalView() {
 	const [active, setActive] = useState<LogEntry | null>(null)
 	return (
 		<Split id="journal" detail={active && <DetailPanel title={active.title} onClose={() => setActive(null)}><p>{formatDate(active.at)}</p>{active.detail && <p className={css.dialogBody}>{active.detail}</p>}</DetailPanel>}>
-			<Header title={t.journal.title} subtitle={t.journal.subtitle}><Button icon={Eraser} disabled={!entries.length} onClick={() => { clearLog(); setActive(null) }}>{t.journal.clear}</Button></Header>
+			<Header title={t.journal.title} subtitle={t.journal.subtitle}><Button icon={Broom} disabled={!entries.length} onClick={() => { clearLog(); setActive(null) }}>{t.journal.clear}</Button></Header>
 			<DataTable label={t.journal.title} columns={columns} rows={entries} rowKey={e => String(e.id)} activeKey={active && String(active.id)} onActivate={setActive} empty={<Empty icon={ScrollText}><p>{t.journal.empty}</p></Empty>} />
 		</Split>
 	)

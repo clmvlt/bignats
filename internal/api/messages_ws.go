@@ -1,4 +1,4 @@
-package nui
+package api
 
 import (
 	"context"
@@ -14,7 +14,7 @@ func (a *App) HandleWsSub(c *websocket.Conn) {
 		writeError(c, 4422, errors.New("id is required"))
 		return
 	}
-	conn, err := a.nui.ConnRepo.GetById(connId)
+	conn, err := a.svc.ConnRepo.GetById(connId)
 	if err != nil {
 		writeError(c, 4404, err)
 		return
@@ -31,7 +31,7 @@ func (a *App) HandleWsSub(c *websocket.Conn) {
 		return nil
 	})
 
-	err = a.nui.Hub.Register(ctx, clientId, conn.Id, reqCh, msgCh)
+	err = a.svc.Hub.Register(ctx, clientId, conn.Id, reqCh, msgCh)
 	if err != nil {
 		writeError(c, 4500, err)
 		return

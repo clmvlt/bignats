@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Database, Eraser, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Broom, Database, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { streams as api } from '@/api'
 import type { StreamInfo } from '@/api/types'
@@ -8,6 +8,7 @@ import { ConfigForm } from '@/features/config/ConfigForm'
 import { newStream, streamSections } from '@/features/config/sections'
 import { t } from '@/i18n/fr'
 import { formatBytes, formatDate, formatNumber } from '@/lib/format'
+import { useSaved } from '@/lib/prefs'
 import { useAction } from '@/lib/query'
 import { Button, css, Empty, Header, IconButton, Loaded, SearchInput, Split, SwitchField } from '@/ui'
 import { DataTable, RowActions, type Column } from '@/ui/DataTable'
@@ -20,7 +21,7 @@ const isInternal = (name: string) => /^(KV|OBJ)_/.test(name)
 export function StreamsView({ conn }: { conn: string }) {
 	const query = useQuery({ queryKey: [conn, 'streams'], queryFn: () => api.list(conn) })
 	const [search, setSearch] = useState('')
-	const [internal, setInternal] = useState(false)
+	const [internal, setInternal] = useSaved('streams.internal', false)
 	const [creating, setCreating] = useState(false)
 	const [purging, setPurging] = useState<StreamInfo | null>(null)
 	const remove = useDeleteStream(conn)
@@ -44,8 +45,8 @@ export function StreamsView({ conn }: { conn: string }) {
 		{ id: 'last', label: t.streams.lastMessage, width: '150px', sort: s => s.state.last_ts, render: s => formatDate(s.state.last_ts) },
 		{ id: 'actions', label: '', width: '66px', render: s => (
 			<RowActions>
-				<IconButton icon={Eraser} label={t.streams.purge} reason={s.config.deny_purge ? t.streams.purgeDenied : undefined} onClick={() => setPurging(s)} />
-				<IconButton icon={Trash2} label={t.streams.remove} onClick={() => void remove(s)} />
+				<IconButton danger icon={Broom} label={t.streams.purge} reason={s.config.deny_purge ? t.streams.purgeDenied : undefined} onClick={() => setPurging(s)} />
+				<IconButton danger icon={Trash2} label={t.streams.remove} onClick={() => void remove(s)} />
 			</RowActions>
 		) },
 	]

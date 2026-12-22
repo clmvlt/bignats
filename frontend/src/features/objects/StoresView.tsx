@@ -28,7 +28,7 @@ export function StoresView({ conn }: { conn: string }) {
 		{ id: 'description', label: t.fields.description, width: 'minmax(120px, 2fr)', render: b => b.description },
 		{ id: 'ttl', label: t.kv.ttl, width: '110px', right: true, sort: b => b.ttl, render: b => formatDuration(b.ttl) },
 		{ id: 'size', label: t.common.size, width: '100px', right: true, sort: b => b.size, render: b => formatBytes(b.size) },
-		{ id: 'actions', label: '', width: '32px', render: b => <RowActions><IconButton icon={Trash2} label={t.kv.remove} onClick={() => void remove(b.bucket)} /></RowActions> },
+		{ id: 'actions', label: '', width: '32px', render: b => <RowActions><IconButton danger icon={Trash2} label={t.kv.remove} onClick={() => void remove(b.bucket)} /></RowActions> },
 	]
 	return (
 		<Split id="stores" detail={creating && (

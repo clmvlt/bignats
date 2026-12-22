@@ -1,5 +1,6 @@
 import type { Config } from '@/api/types'
 import { t } from '@/i18n/fr'
+import { FORBIDDEN } from './chars'
 import type { ConfigField, ConfigSection } from './ConfigForm'
 
 const f = t.fields
@@ -14,10 +15,12 @@ export const newStream: Config = {
 	allow_direct: true, mirror_direct: false,
 }
 export const streamSections: ConfigSection[] = [
+	{ title: f.essential, stacked: true, fields: [
+		{ key: 'name', label: f.name, kind: 'name', createOnly: true, help: f.nameHelp, placeholder: f.nameExample },
+		{ key: 'subjects', label: f.subjects, kind: 'subjects', help: f.subjectsHelp, placeholder: f.subjectExample },
+	] },
 	{ title: f.general, fields: [
-		{ key: 'name', label: f.name, kind: 'text', createOnly: true, help: f.nameHelp },
 		description,
-		{ key: 'subjects', label: f.subjects, kind: 'lines', help: f.subjectsHelp },
 		{ key: 'retention', label: f.retention, kind: 'select', createOnly: true, options: [['limits', f.retentionLimits], ['interest', f.retentionInterest], ['workqueue', f.retentionWork]] },
 		storage, replicas,
 		{ key: 'compression', label: f.compression, kind: 'select', options: [['none', f.compressionNone], ['s2', 'S2']] },
@@ -51,10 +54,10 @@ export const newConsumer: Config = { durable_name: '', deliver_policy: 'all', ac
 const isPush = (c: Config) => !!c.deliver_subject
 export const consumerSections: ConfigSection[] = [
 	{ title: f.general, fields: [
-		{ key: 'durable_name', label: f.name, kind: 'text', createOnly: true },
+		{ key: 'durable_name', label: f.name, kind: 'name', createOnly: true, help: f.nameHelp, placeholder: f.consumerExample },
 		description,
 		{ key: 'filter_subject', label: f.filterSubject, kind: 'text', showIf: c => !(c.filter_subjects as string[] | undefined)?.length },
-		{ key: 'filter_subjects', label: f.filterSubjects, kind: 'lines', showIf: c => !c.filter_subject },
+		{ key: 'filter_subjects', label: f.filterSubjects, kind: 'subjects', placeholder: f.subjectExample, showIf: c => !c.filter_subject },
 	] },
 	{ title: f.delivery, fields: [
 		{ key: 'deliver_policy', label: f.deliverPolicy, kind: 'select', createOnly: true, options: [
@@ -94,7 +97,7 @@ export const consumerSections: ConfigSection[] = [
 export const newBucket: Config = { bucket: '', history: 1, storage: 'file', num_replicas: 1, compression: false, max_bytes: -1, max_value_size: -1, ttl: 0 }
 export const bucketSections: ConfigSection[] = [
 	{ title: f.general, fields: [
-		{ key: 'bucket', label: f.name, kind: 'text', createOnly: true, help: f.bucketHelp },
+		{ key: 'bucket', label: f.name, kind: 'name', forbidden: FORBIDDEN.bucket, createOnly: true, help: f.bucketHelp, placeholder: f.bucketExample },
 		description,
 		{ key: 'history', label: f.history, kind: 'number', help: f.historyHelp },
 		{ key: 'ttl', label: f.ttl, kind: 'duration' },
@@ -112,7 +115,7 @@ export const bucketSections: ConfigSection[] = [
 export const newStore: Config = { bucket: '', storage: 'file', num_replicas: 1, compression: false, max_bytes: -1, max_age: 0 }
 export const storeSections: ConfigSection[] = [
 	{ title: f.general, fields: [
-		{ key: 'bucket', label: f.name, kind: 'text', createOnly: true, help: f.bucketHelp },
+		{ key: 'bucket', label: f.name, kind: 'name', forbidden: FORBIDDEN.bucket, createOnly: true, help: f.bucketHelp, placeholder: f.bucketExample },
 		description,
 		{ key: 'max_age', label: f.ttl, kind: 'duration' },
 		{ key: 'max_bytes', label: f.maxBytes, kind: 'bytes', empty: -1 },

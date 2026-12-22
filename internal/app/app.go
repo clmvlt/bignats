@@ -5,7 +5,7 @@ import (
 	"errors"
 	"os"
 
-	"github.com/clmvlt/bignats/internal/nui"
+	"github.com/clmvlt/bignats/internal/api"
 	"github.com/clmvlt/bignats/pkg/logging"
 )
 
@@ -56,12 +56,12 @@ func (a *App) Startup(ctx context.Context) {
 	a.l.Info("Version: " + a.version)
 	a.l.Info("database path: " + a.dbPath)
 
-	nuiSvc, err := nui.Setup(a.dbPath, a.protoschemasPath, a.cddlschemasPath, a.l)
+	service, err := api.Setup(a.dbPath, a.protoschemasPath, a.cddlschemasPath, a.l)
 	if err != nil {
-		a.l.Error("fatal error setting up app nui service: " + err.Error())
+		a.l.Error("fatal error setting up api service: " + err.Error())
 		os.Exit(1)
 	}
-	server := nui.NewServer(a.serverHost, a.serverPort, nuiSvc, a.l, a.target == TargetDesktop)
+	server := api.NewServer(a.serverHost, a.serverPort, service, a.l, a.target == TargetDesktop)
 
 	if len(a.natsCliContextDirs) > 0 {
 		for _, path := range a.natsCliContextDirs {

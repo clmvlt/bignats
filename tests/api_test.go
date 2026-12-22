@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-func (s *NuiTestSuite) TestConnectionsRest() {
+func (s *ApiTestSuite) TestConnectionsRest() {
 	e := s.e
 	// three spellings of the test server: unknown hosts would each cost a DNS timeout
 	port := strconv.Itoa(s.natsServerOpts.Port)
@@ -95,7 +95,7 @@ func (s *NuiTestSuite) TestConnectionsRest() {
 	tlsRes.Object().Value("tls_auth").Object().Value("handshake_first").Boolean().IsTrue()
 }
 
-func (s *NuiTestSuite) TestConnectionImport() {
+func (s *ApiTestSuite) TestConnectionImport() {
 	e := s.e
 	r := e.POST("/api/connection/import/nats-cli").
 		WithBytes([]byte(fmt.Sprintf(`{ "path": "%s" }`, "./clicontext"))).
@@ -104,7 +104,7 @@ func (s *NuiTestSuite) TestConnectionImport() {
 	r.JSON().Object().Value("imports").Array().Length().IsEqual(3)
 }
 
-func (s *NuiTestSuite) TestMessagesSubscriptionRest() {
+func (s *ApiTestSuite) TestMessagesSubscriptionRest() {
 	e := s.e
 	connId := s.defaultConn()
 	a := e.GET("/api/connection/" + connId + "/messages/subscription").
@@ -128,7 +128,7 @@ func (s *NuiTestSuite) TestMessagesSubscriptionRest() {
 	a.Value(0).Object().Value("subject").String().IsEqual("sub1")
 }
 
-func (s *NuiTestSuite) TestStreamRest() {
+func (s *ApiTestSuite) TestStreamRest() {
 	e := s.e
 	connId := s.defaultConn()
 
@@ -193,7 +193,7 @@ func (s *NuiTestSuite) TestStreamRest() {
 
 }
 
-func (s *NuiTestSuite) TestStreamPurge() {
+func (s *ApiTestSuite) TestStreamPurge() {
 	e := s.e
 	connId := s.defaultConn()
 	s.filledStreamMultiSub("stream1", "sub1", "sub2")
@@ -230,7 +230,7 @@ func (s *NuiTestSuite) TestStreamPurge() {
 
 }
 
-func (s *NuiTestSuite) TestStreamConsumerRest() {
+func (s *ApiTestSuite) TestStreamConsumerRest() {
 	e := s.e
 	connId := s.defaultConn()
 	stream := s.filledStreamMultiSub("stream1", "sub1", "sub2")
@@ -308,7 +308,7 @@ func (s *NuiTestSuite) TestStreamConsumerRest() {
 
 }
 
-func (s *NuiTestSuite) TestStreamMessagesOnEmptyStream() {
+func (s *ApiTestSuite) TestStreamMessagesOnEmptyStream() {
 	e := s.e
 	connId := s.defaultConn()
 	s.emptyStream("empty_stream")
@@ -325,7 +325,7 @@ func (s *NuiTestSuite) TestStreamMessagesOnEmptyStream() {
 	r.Length().IsEqual(0)
 }
 
-func (s *NuiTestSuite) TestStreamMessagesIndex() {
+func (s *ApiTestSuite) TestStreamMessagesIndex() {
 	e := s.e
 	connId := s.defaultConn()
 	s.filledStreamMultiSub("stream1", "sub1", "sub2")
@@ -356,11 +356,11 @@ func (s *NuiTestSuite) TestStreamMessagesIndex() {
 		WithQueryString("subjects=sub1").
 		Expect().Status(http.StatusOK).JSON().Array().Length().IsEqual(10)
 
-	s.ensureNoNuiConsumersPending(connId, "stream1")
+	s.ensureNoConsumersPending(connId, "stream1")
 
 }
 
-func (s *NuiTestSuite) TestStreamMessagesIndexWithNegativeInterval() {
+func (s *ApiTestSuite) TestStreamMessagesIndexWithNegativeInterval() {
 	// test negative interval to get latests messages
 	connId := s.defaultConn()
 	e := s.e
@@ -431,12 +431,12 @@ func (s *NuiTestSuite) TestStreamMessagesIndexWithNegativeInterval() {
 
 }
 
-func (s *NuiTestSuite) TestStreamMessagesIndexOnWorkQueueStream() {
+func (s *ApiTestSuite) TestStreamMessagesIndexOnWorkQueueStream() {
 	e := s.e
 	connId := s.defaultConn()
 
 	// A WorkQueue stream only allows a single, non-overlapping consumer per
-	// subject. NUI must therefore read messages directly from the stream
+	// subject. Bignats must therefore read messages directly from the stream
 	// instead of creating a consumer, otherwise listing fails with
 	// "multiple non-filtered consumers not allowed on workqueue stream".
 	stream, err := s.js.CreateStream(s.ctx, jetstream.StreamConfig{
@@ -484,7 +484,7 @@ func (s *NuiTestSuite) TestStreamMessagesIndexOnWorkQueueStream() {
 		Expect().Status(http.StatusOK).JSON().Array().Length().IsEqual(1)
 }
 
-func (s *NuiTestSuite) TestStreamMessagesWithStartTime() {
+func (s *ApiTestSuite) TestStreamMessagesWithStartTime() {
 	e := s.e
 	connId := s.defaultConn()
 	s.filledStream("stream", "sub1")
@@ -502,7 +502,7 @@ func (s *NuiTestSuite) TestStreamMessagesWithStartTime() {
 	r.Value(1).Object().Value("payload").String().IsEqual("bXNnMg==")
 }
 
-func (s *NuiTestSuite) TestStreamMessagesIndexAdvanced() {
+func (s *ApiTestSuite) TestStreamMessagesIndexAdvanced() {
 	connId := s.defaultConn()
 
 	// Merge: interleaved subjects, filter merge.a + merge.c.
@@ -510,7 +510,7 @@ func (s *NuiTestSuite) TestStreamMessagesIndexAdvanced() {
 	s.emptyStream("merge_stream", "merge.a", "merge.b", "merge.c")
 	s.publishSubjects("merge.a", "merge.b", "merge.c", "merge.a", "merge.b", "merge.c")
 	s.Equal([]uint64{1, 3, 4, 6}, messageSeqs(s.streamMessages(connId, "merge_stream", "subjects=merge.a,merge.c")))
-	s.ensureNoNuiConsumersPending(connId, "merge_stream")
+	s.ensureNoConsumersPending(connId, "merge_stream")
 
 	// Holes: seq_start on a deleted sequence jumps to the next existing message.
 	// seq 1-10, delete 4, 5, 6 → remaining 1, 2, 3, 7, 8, 9, 10
@@ -518,7 +518,7 @@ func (s *NuiTestSuite) TestStreamMessagesIndexAdvanced() {
 	s.publishN("hole.events", 10)
 	s.deleteSeqs("hole_stream", 4, 5, 6)
 	s.Equal([]uint64{7, 8, 9}, messageSeqs(s.streamMessages(connId, "hole_stream", "seq_start=4&interval=3")))
-	s.ensureNoNuiConsumersPending(connId, "hole_stream")
+	s.ensureNoConsumersPending(connId, "hole_stream")
 
 	// Sparse backward: keep only at the ends, noise in between.
 	// seq 1 sparse.keep, 2-21 sparse.noise, 22 sparse.keep
@@ -528,7 +528,7 @@ func (s *NuiTestSuite) TestStreamMessagesIndexAdvanced() {
 	s.publishN("sparse.noise", 20)
 	s.publishSubjects("sparse.keep")
 	s.Equal([]uint64{1, 22}, messageSeqs(s.streamMessages(connId, "sparse_stream", "subjects=sparse.keep&interval=-2")))
-	s.ensureNoNuiConsumersPending(connId, "sparse_stream")
+	s.ensureNoConsumersPending(connId, "sparse_stream")
 
 	// Pagination: 9 messages, pages of 3 (UI fetchNext / fetchPrev).
 	s.emptyStream("page_stream", "page.events")
@@ -537,7 +537,7 @@ func (s *NuiTestSuite) TestStreamMessagesIndexAdvanced() {
 	s.Equal([]uint64{4, 5, 6}, messageSeqs(s.streamMessages(connId, "page_stream", "seq_start=4&interval=3")))
 	s.Equal([]uint64{1, 2, 3}, messageSeqs(s.streamMessages(connId, "page_stream", "seq_start=3&interval=-3")))
 	s.Equal([]uint64{7, 8, 9}, messageSeqs(s.streamMessages(connId, "page_stream", "interval=-3")))
-	s.ensureNoNuiConsumersPending(connId, "page_stream")
+	s.ensureNoConsumersPending(connId, "page_stream")
 
 	// start_time edges on a 3-message stream (no sleep needed: times are ±1h).
 	s.emptyStream("time_stream", "time.events")
@@ -551,7 +551,7 @@ func (s *NuiTestSuite) TestStreamMessagesIndexAdvanced() {
 		Expect().Status(http.StatusUnprocessableEntity)
 	s.streamMessages(connId, "time_stream", "interval=0").Length().IsEqual(0)
 	s.streamMessages(connId, "time_stream", "seq_start=100&interval=5").Length().IsEqual(0)
-	s.ensureNoNuiConsumersPending(connId, "time_stream")
+	s.ensureNoConsumersPending(connId, "time_stream")
 
 	// Binary search by start_time on a large stream with a hole around the midpoint.
 	// 200 messages; delete 80-120 so GetMsg at mid (seq 100) lands in the hole.
@@ -563,10 +563,10 @@ func (s *NuiTestSuite) TestStreamMessagesIndexAdvanced() {
 	s.publishN("seek.events", 100)
 	s.deleteSeqRange("seek_stream", 80, 120)
 	s.Equal([]uint64{121, 122, 123}, messageSeqs(s.streamMessages(connId, "seek_stream", "start_time="+gap+"&interval=3")))
-	s.ensureNoNuiConsumersPending(connId, "seek_stream")
+	s.ensureNoConsumersPending(connId, "seek_stream")
 }
 
-func (s *NuiTestSuite) TestStreamMessagesDelete() {
+func (s *ApiTestSuite) TestStreamMessagesDelete() {
 	e := s.e
 	connId := s.defaultConn()
 	s.filledStreamMultiSub("stream1", "sub1", "sub2")
@@ -579,11 +579,11 @@ func (s *NuiTestSuite) TestStreamMessagesDelete() {
 	e.GET("/api/connection/" + connId + "/stream/stream1/messages").
 		Expect().Status(http.StatusOK).JSON().Array().Length().IsEqual(14)
 
-	s.ensureNoNuiConsumersPending(connId, "stream1")
+	s.ensureNoConsumersPending(connId, "stream1")
 
 }
 
-func (s *NuiTestSuite) TestStreamMessagesDeleteBatch() {
+func (s *ApiTestSuite) TestStreamMessagesDeleteBatch() {
 	connId := s.defaultConn()
 	s.filledStream("stream1", "sub1")
 	url := "/api/connection/" + connId + "/stream/stream1/messages/delete"
@@ -603,13 +603,31 @@ func (s *NuiTestSuite) TestStreamMessagesDeleteBatch() {
 	s.e.POST(url).WithBytes([]byte(`{"seqs": []}`)).Expect().Status(422)
 }
 
-func (s *NuiTestSuite) TestStreamPurgeRefusesInvalidOptions() {
+func (s *ApiTestSuite) TestStreamPurgeLast() {
+	connId := s.defaultConn()
+	s.filledStream("stream1", "sub1")
+	url := "/api/connection/" + connId + "/stream/stream1/"
+	purge := func(body string) {
+		s.e.POST(url + "purge").WithBytes([]byte(body)).Expect().Status(204)
+	}
+
+	// 13 is already gone: it must not count among the last three
+	s.e.DELETE(url + "messages/13").Expect().Status(http.StatusOK)
+	purge(`{"last": 3}`)
+	s.Equal([]uint64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}, messageSeqs(s.streamMessages(connId, "stream1", "")))
+
+	purge(`{"last": 500}`)
+	s.streamMessages(connId, "stream1", "").Length().IsEqual(0)
+}
+
+func (s *ApiTestSuite) TestStreamPurgeRefusesInvalidOptions() {
 	connId := s.defaultConn()
 	s.filledStream("stream1", "sub1")
 
 	for _, body := range []string{
 		`{"seq": 0}`, `{"seq": "5"}`, `{"seq": -1}`, `{"keep": 0}`, `{"keep": 1.5}`,
 		`{"subject": ""}`, `{"sequence": 5}`, `{"seq": 5, "keep": 5}`,
+		`{"last": 0}`, `{"last": -1}`, `{"last": 3, "subject": "sub1"}`,
 	} {
 		s.e.POST("/api/connection/" + connId + "/stream/stream1/purge").
 			WithBytes([]byte(body)).Expect().Status(422)
@@ -617,7 +635,7 @@ func (s *NuiTestSuite) TestStreamPurgeRefusesInvalidOptions() {
 	s.streamMessages(connId, "stream1", "").Length().IsEqual(15)
 }
 
-func (s *NuiTestSuite) TestEmptyListingsAreArrays() {
+func (s *ApiTestSuite) TestEmptyListingsAreArrays() {
 	connId := s.defaultConn()
 	s.e.GET("/api/connection/" + connId + "/obj").Expect().Status(200).JSON().Array().IsEmpty()
 	s.e.GET("/api/connection/" + connId + "/kv").Expect().Status(200).JSON().Array().IsEmpty()
@@ -625,15 +643,15 @@ func (s *NuiTestSuite) TestEmptyListingsAreArrays() {
 	s.e.GET("/api/connection/" + connId + "/obj/empty/object").Expect().Status(200).JSON().Array().IsEmpty()
 }
 
-func (s *NuiTestSuite) TestForeignOriginIsRefused() {
+func (s *ApiTestSuite) TestForeignOriginIsRefused() {
 	s.e.GET("/api/connection").WithHeader("Origin", "https://evil.example").Expect().Status(403)
 	s.e.GET("/ws/sub").WithHeader("Origin", "https://evil.example").Expect().Status(403)
 	s.e.GET("/api/connection").WithHeader("Origin", "http://wails.localhost").Expect().Status(403)
 	s.e.GET("/api/connection").WithHost("evil.example").Expect().Status(403)
-	s.e.GET("/api/connection").WithHeader("Origin", s.nuiHost()).Expect().Status(200)
+	s.e.GET("/api/connection").WithHeader("Origin", s.apiHost()).Expect().Status(200)
 }
 
-func (s *NuiTestSuite) TestKvRest() {
+func (s *ApiTestSuite) TestKvRest() {
 	e := s.e
 	connId := s.defaultConn()
 	s.filledKvs("bucket1")
@@ -692,7 +710,7 @@ func (s *NuiTestSuite) TestKvRest() {
 
 }
 
-func (s *NuiTestSuite) TestKvEntriesRest() {
+func (s *ApiTestSuite) TestKvEntriesRest() {
 	e := s.e
 	connId := s.defaultConn()
 	s.filledKvs("bucket1")
@@ -734,7 +752,7 @@ func (s *NuiTestSuite) TestKvEntriesRest() {
 	}, 5*time.Second, 100*time.Millisecond)
 }
 
-func (s *NuiTestSuite) TestObjRest() {
+func (s *ApiTestSuite) TestObjRest() {
 	e := s.e
 	connId := s.defaultConn()
 	s.filledObjs("bucket1")
@@ -798,10 +816,10 @@ func (s *NuiTestSuite) TestObjRest() {
 	obj1.NotContainsKey("deleted")
 }
 
-func (s *NuiTestSuite) TestNamesWithSlash() {
+func (s *ApiTestSuite) TestNamesWithSlash() {
 	e := s.e
 	conn := "/api/connection/" + s.defaultConn()
-	base := s.nuiHost()
+	base := s.apiHost()
 	e.POST(conn + "/kv").WithBytes([]byte(`{"bucket": "names"}`)).Expect().Status(http.StatusOK)
 	e.POST(conn + "/obj").WithBytes([]byte(`{"bucket": "names", "storage": "memory"}`)).Expect().Status(http.StatusOK)
 
@@ -838,7 +856,7 @@ func (s *NuiTestSuite) TestNamesWithSlash() {
 	s.Equal("viande", body)
 }
 
-func (s *NuiTestSuite) TestObjEntriesRest() {
+func (s *ApiTestSuite) TestObjEntriesRest() {
 	e := s.e
 	connId := s.defaultConn()
 	s.filledObjs("bucket1")
@@ -896,7 +914,7 @@ func (s *NuiTestSuite) TestObjEntriesRest() {
 	r.JSON().Object().Value("bucket").String().IsEqual("bucket1")
 }
 
-func (s *NuiTestSuite) TestUpdateObjInfoRest() {
+func (s *ApiTestSuite) TestUpdateObjInfoRest() {
 	e := s.e
 	connId := s.defaultConn()
 	s.filledObjs("bucket1")
@@ -972,7 +990,7 @@ func (s *NuiTestSuite) TestUpdateObjInfoRest() {
 		Expect().Status(http.StatusUnprocessableEntity)
 }
 
-func (s *NuiTestSuite) TestObjContentRest() {
+func (s *ApiTestSuite) TestObjContentRest() {
 	e := s.e
 	connId := s.defaultConn()
 	s.filledObjs("bucket1")
@@ -1014,8 +1032,8 @@ func (s *NuiTestSuite) TestObjContentRest() {
 
 // uploadObj posts a multipart body. A nil payload sends no file field.
 // The suite client locks Content-Type to application/json, so this uses its own client.
-func (s *NuiTestSuite) uploadObj(connId, bucket, object string, payload []byte) *httpexpect.Response {
-	req := httpexpect.Default(s.T(), s.nuiHost()).
+func (s *ApiTestSuite) uploadObj(connId, bucket, object string, payload []byte) *httpexpect.Response {
+	req := httpexpect.Default(s.T(), s.apiHost()).
 		POST("/api/connection/" + connId + "/obj/" + bucket + "/object/" + object + "/content").
 		WithMultipart()
 	if payload != nil {
@@ -1024,7 +1042,7 @@ func (s *NuiTestSuite) uploadObj(connId, bucket, object string, payload []byte) 
 	return req.Expect()
 }
 
-func (s *NuiTestSuite) TestRequestResponseRest() {
+func (s *ApiTestSuite) TestRequestResponseRest() {
 	connId := s.defaultConn()
 
 	// create a subscription with s.nc that wait for requests and say "hi" as response
@@ -1044,7 +1062,7 @@ func (s *NuiTestSuite) TestRequestResponseRest() {
 
 	time.Sleep(10 * time.Millisecond)
 
-	// send request and read response via nui rest
+	// send request and read response via the REST API
 	// payload is base64 encoded "req"
 	reqPayload = []byte(`{"subject": "request_sub", "payload": "cmVx", "headers": {"key1": ["val1", "val2"]}}`)
 	r := s.e.POST("/api/connection/" + connId + "/request").
@@ -1093,7 +1111,7 @@ func (s *NuiTestSuite) TestRequestResponseRest() {
 
 }
 
-func (s *NuiTestSuite) TestPubSubWs() {
+func (s *ApiTestSuite) TestPubSubWs() {
 	connId := s.defaultConn()
 
 	// open the 2 ws
@@ -1125,7 +1143,7 @@ func (s *NuiTestSuite) TestPubSubWs() {
 	ws2.WithReadTimeout(500 * time.Millisecond).Expect().Body().Contains("aGk=")
 }
 
-func (s *NuiTestSuite) TestHeadersOnSub() {
+func (s *ApiTestSuite) TestHeadersOnSub() {
 	connId := s.defaultConn()
 
 	// open the ws
@@ -1161,7 +1179,7 @@ func (s *NuiTestSuite) TestHeadersOnSub() {
 
 }
 
-func (s *NuiTestSuite) TestConnectionEventsWs() {
+func (s *ApiTestSuite) TestConnectionEventsWs() {
 	port := s.natsServerOpts.Port
 	s.stopNatsServer()
 	time.Sleep(10 * time.Millisecond)
@@ -1190,7 +1208,7 @@ func (s *NuiTestSuite) TestConnectionEventsWs() {
 	ws2.WithReadTimeout(200 * time.Millisecond).Expect().Body().Contains("disconnected")
 }
 
-func (s *NuiTestSuite) TestMetrics() {
+func (s *ApiTestSuite) TestMetrics() {
 
 	metricsConnPayload := `{
 			"name": "sys", 
@@ -1231,7 +1249,7 @@ func (s *NuiTestSuite) TestMetrics() {
 // with handshake_first (regression for https://github.com/clmvlt/bignats/issues/138).
 // Server TLS is enabled only in this test; client TLS is set on the connection entity
 // so the metrics admin connection must inherit tls_auth.
-func (s *NuiTestSuite) TestMetricsWithTLS() {
+func (s *ApiTestSuite) TestMetricsWithTLS() {
 	s.startNatsServer(testserver.WithTLS(
 		insecureTLSCerts.serverCert,
 		insecureTLSCerts.serverKey,
@@ -1277,7 +1295,7 @@ func (s *NuiTestSuite) TestMetricsWithTLS() {
 	wr.Body().Contains("connz")
 }
 
-func (s *NuiTestSuite) TestProtoschemas() {
+func (s *ApiTestSuite) TestProtoschemas() {
 	e := s.e
 	// get list of schemas
 	r := e.GET("/api/proto").Expect().Status(http.StatusOK)
@@ -1301,7 +1319,7 @@ func (s *NuiTestSuite) TestProtoschemas() {
 	s.Contains(content, "package simple;")
 }
 
-func (s *NuiTestSuite) TestCddlschemas() {
+func (s *ApiTestSuite) TestCddlschemas() {
 	e := s.e
 	r := e.GET("/api/cddl").Expect().Status(http.StatusOK)
 	array := r.JSON().Array()
@@ -1325,6 +1343,6 @@ func (s *NuiTestSuite) TestCddlschemas() {
 	e.GET("/api/cddl/unknown/content").Expect().Status(http.StatusNotFound)
 }
 
-func TestNuiTestSuite(t *testing.T) {
-	suite.Run(t, new(NuiTestSuite))
+func TestApiTestSuite(t *testing.T) {
+	suite.Run(t, new(ApiTestSuite))
 }

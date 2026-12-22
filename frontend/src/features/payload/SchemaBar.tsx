@@ -1,4 +1,5 @@
 import { t } from '@/i18n/fr'
+import { Select } from '@/ui'
 import { styles } from './styles'
 
 interface Schema { id?: string, name: string, error?: string }
@@ -25,18 +26,11 @@ export function SchemaBar({ extension, schemas, schemaId, types, type, loading, 
 			{schemas.length === 0
 				? <span style={styles.noSchemasMessage}>{t.payload.noSchemas(extension)}</span>
 				: (
-					<select aria-label={t.payload.schema} style={styles.select} value={schemaId} disabled={loading} onChange={e => onSchema(e.target.value)}>
-						<option value="">{t.payload.pickSchema}</option>
-						{schemas.map(schema => (
-							<option key={schema.id || schema.name} value={schema.id || schema.name}>{schema.name} {schema.error && t.payload.schemaError}</option>
-						))}
-					</select>
+					<Select aria-label={t.payload.schema} style={{ width: 220 }} value={schemaId} disabled={loading} onChange={onSchema}
+						options={[['', t.payload.pickSchema], ...schemas.map(s => [s.id || s.name, s.error ? `${s.name} ${t.payload.schemaError}` : s.name] as const)]} />
 				)}
 			{schemaId && types.length > 0 && (
-				<select aria-label={t.payload.type} style={styles.select} value={type} onChange={e => onType(e.target.value)}>
-					<option value="">{t.payload.pickType}</option>
-					{types.map(name => <option key={name} value={name}>{name}</option>)}
-				</select>
+				<Select aria-label={t.payload.type} style={{ width: 220 }} value={type} onChange={onType} options={[['', t.payload.pickType], ...types.map(name => [name, name] as const)]} />
 			)}
 			{schemas.length > 0 && onDetect && <button type="button" style={styles.buttonSmall} onClick={onDetect}>{t.payload.detect}</button>}
 			<button type="button" style={styles.buttonSmall} disabled={loading} onClick={onReload}>{t.payload.reload}</button>

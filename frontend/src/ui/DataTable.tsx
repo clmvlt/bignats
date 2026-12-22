@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso'
 import { t } from '@/i18n/fr'
+import { useSaved } from '@/lib/prefs'
 import { css, cx, Empty } from '.'
 import { fitColumns, minRowWidth } from './columns'
 
@@ -40,7 +41,7 @@ export function DataTable<T>({ label, columns: allColumns, rows, rowKey, activeK
 	const box = useRef<HTMLDivElement>(null)
 	const [width, setWidth] = useState(Infinity)
 	const anchor = useRef<string | null>(null)
-	const [sort, setSort] = useState<{ id: string, desc: boolean } | null>(null)
+	const [sort, setSort] = useSaved<{ id: string, desc: boolean } | null>(`sort:${label}`, null)
 
 	useLayoutEffect(() => {
 		// une largeur nulle signale un onglet masqué : on garde la dernière mesure
@@ -108,7 +109,7 @@ export function DataTable<T>({ label, columns: allColumns, rows, rowKey, activeK
 			{columns.map(c => (
 				<span key={c.id} role="columnheader" className={cx(c.right && css.right)} aria-sort={sort?.id === c.id ? (sort.desc ? 'descending' : 'ascending') : undefined}>
 					{c.sort
-						? <button type="button" onClick={() => setSort(s => s?.id !== c.id ? { id: c.id, desc: false } : s.desc ? null : { id: c.id, desc: true })}>
+						? <button type="button" onClick={() => setSort(sort?.id !== c.id ? { id: c.id, desc: false } : sort.desc ? null : { id: c.id, desc: true })}>
 							{c.label}{sort?.id === c.id && (sort.desc ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
 						</button>
 						: c.label}

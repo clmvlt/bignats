@@ -18,8 +18,7 @@ export function AboutView() {
 				<p><strong>{a.version} {data?.current_version || a.dev}</strong></p>
 				{data && <p>{data.should_update ? a.update(data.latest_version) : data.latest_version ? a.latest : a.unknown}</p>}
 				{data?.should_update && <div><Button variant="primary" onClick={() => openExternal('https://github.com/clmvlt/bignats/releases')}>{a.download}</Button></div>}
-				<p className={css.soft}>{a.credit} {a.disclaimer}</p>
-				<div><Button onClick={() => openExternal('https://github.com/teamcodeme/nats-nui')}>{a.source}</Button></div>
+				<p className={css.soft}>{a.disclaimer}</p>
 			</div>
 		</div>
 	)

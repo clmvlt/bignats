@@ -29,7 +29,7 @@ export function BucketsView({ conn }: { conn: string }) {
 		{ id: 'history', label: t.kv.history, width: '90px', right: true, sort: b => b.history, render: b => formatNumber(b.history) },
 		{ id: 'ttl', label: t.kv.ttl, width: '110px', right: true, sort: b => b.ttl, render: b => formatDuration(b.ttl) },
 		{ id: 'bytes', label: t.common.size, width: '90px', right: true, sort: b => b.bytes, render: b => formatBytes(b.bytes) },
-		{ id: 'actions', label: '', width: '32px', render: b => <RowActions><IconButton icon={Trash2} label={t.kv.remove} onClick={() => void remove(b.bucket)} /></RowActions> },
+		{ id: 'actions', label: '', width: '32px', render: b => <RowActions><IconButton danger icon={Trash2} label={t.kv.remove} onClick={() => void remove(b.bucket)} /></RowActions> },
 	]
 	return (
 		<Split id="buckets" detail={creating && (

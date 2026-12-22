@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/clmvlt/bignats/internal/nui"
+	"github.com/clmvlt/bignats/internal/api"
 	"github.com/clmvlt/bignats/pkg/logging"
 	"github.com/clmvlt/bignats/pkg/testserver"
 	"github.com/gavv/httpexpect/v2"
@@ -16,14 +16,14 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-type NuiTestSuite struct {
+type ApiTestSuite struct {
 	suite.Suite
 	ctx                 context.Context
 	NatsServer          *server.Server
-	NuiService          *nui.Nui
-	NuiServer           *nui.App
-	nuiServerPort       string
-	NuiServerCancelFunc context.CancelFunc
+	ApiService          *api.Service
+	ApiServer           *api.App
+	apiServerPort       string
+	ApiServerCancelFunc context.CancelFunc
 	natsServerOpts      *server.Options
 	testServer          *testserver.TestServer
 	e                   *httpexpect.Expect
@@ -31,26 +31,26 @@ type NuiTestSuite struct {
 	js                  jetstream.JetStream
 }
 
-func (s *NuiTestSuite) SetupSuite() {
+func (s *ApiTestSuite) SetupSuite() {
 }
 
-func (s *NuiTestSuite) SetupTest() {
+func (s *ApiTestSuite) SetupTest() {
 	s.ctx = context.Background()
-	s.nuiServerPort = s.freePort()
+	s.apiServerPort = s.freePort()
 	s.e = s.newE()
 	s.startNatsServer()
-	s.startNuiServer()
+	s.startApiServer()
 	s.connectNatsClient()
 }
 
-func (s *NuiTestSuite) freePort() string {
+func (s *ApiTestSuite) freePort() string {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	s.Require().NoError(err)
 	defer l.Close()
 	return strconv.Itoa(l.Addr().(*net.TCPAddr).Port)
 }
 
-func (s *NuiTestSuite) connectNatsClient() {
+func (s *ApiTestSuite) connectNatsClient() {
 	nc, err := nats.Connect(s.NatsServer.Addr().String())
 	s.NoError(err)
 	s.nc = nc
@@ -59,44 +59,44 @@ func (s *NuiTestSuite) connectNatsClient() {
 	s.js = js
 }
 
-func (s *NuiTestSuite) stopNuiServer() {
-	if s.NuiServerCancelFunc != nil {
-		s.NuiServerCancelFunc()
-		s.NuiServerCancelFunc = nil
+func (s *ApiTestSuite) stopApiServer() {
+	if s.ApiServerCancelFunc != nil {
+		s.ApiServerCancelFunc()
+		s.ApiServerCancelFunc = nil
 	}
 }
 
-func (s *NuiTestSuite) startNuiServer(opts ...nui.Option) {
-	s.stopNuiServer()
+func (s *ApiTestSuite) startApiServer(opts ...api.Option) {
+	s.stopApiServer()
 	mockedLogger := &logging.NullLogger{}
-	s.NuiService = s.newNui(opts...)
-	s.NuiServer = nui.NewServer("127.0.0.1", s.nuiServerPort, s.NuiService, mockedLogger, false)
+	s.ApiService = s.newService(opts...)
+	s.ApiServer = api.NewServer("127.0.0.1", s.apiServerPort, s.ApiService, mockedLogger, false)
 	ctx, cancel := context.WithCancel(context.Background())
-	s.NuiServerCancelFunc = cancel
+	s.ApiServerCancelFunc = cancel
 	go func() {
-		err := s.NuiServer.Start(ctx)
+		err := s.ApiServer.Start(ctx)
 		s.NoError(err)
 	}()
 	s.e.GET("/health").WithMaxRetries(5).WithRetryPolicy(httpexpect.RetryAllErrors).Expect().Status(http.StatusOK)
 }
 
-func (s *NuiTestSuite) defaultNuiOptions() []nui.Option {
-	return []nui.Option{
-		nui.WithDBPath(":memory:"),
-		nui.WithProtoSchemasPath("./protoschemas/default"),
-		nui.WithCddlSchemasPath("./cddlschemas/default"),
-		nui.WithLogger(&logging.NullLogger{}),
+func (s *ApiTestSuite) defaultApiOptions() []api.Option {
+	return []api.Option{
+		api.WithDBPath(":memory:"),
+		api.WithProtoSchemasPath("./protoschemas/default"),
+		api.WithCddlSchemasPath("./cddlschemas/default"),
+		api.WithLogger(&logging.NullLogger{}),
 	}
 }
 
-func (s *NuiTestSuite) newNui(opts ...nui.Option) *nui.Nui {
-	nuiSvc, err := nui.New(append(s.defaultNuiOptions(), opts...)...)
+func (s *ApiTestSuite) newService(opts ...api.Option) *api.Service {
+	service, err := api.New(append(s.defaultApiOptions(), opts...)...)
 	s.Require().NoError(err)
-	return nuiSvc
+	return service
 }
 
 // stopNatsServer shuts down the NATS test server if one is running.
-func (s *NuiTestSuite) stopNatsServer() {
+func (s *ApiTestSuite) stopNatsServer() {
 	if s.testServer != nil {
 		s.testServer.TearDown()
 	}
@@ -109,7 +109,7 @@ func (s *NuiTestSuite) stopNatsServer() {
 
 // startNatsServer stops any running NATS server, then starts one with suite defaults
 // plus any extra opts (e.g. WithTLS).
-func (s *NuiTestSuite) startNatsServer(opts ...testserver.Option) {
+func (s *ApiTestSuite) startNatsServer(opts ...testserver.Option) {
 	s.stopNatsServer()
 	base := []testserver.Option{
 		testserver.WithDefaultAccount(),
@@ -123,29 +123,29 @@ func (s *NuiTestSuite) startNatsServer(opts ...testserver.Option) {
 	s.natsServerOpts.Port = natsServer.Addr().(*net.TCPAddr).Port
 }
 
-func (s *NuiTestSuite) newExpect(baseURL string) *httpexpect.Expect {
+func (s *ApiTestSuite) newExpect(baseURL string) *httpexpect.Expect {
 	return httpexpect.Default(s.T(), baseURL).Builder(func(req *httpexpect.Request) {
 		req.WithHeader("Content-Type", "application/json")
 	})
 }
 
-func (s *NuiTestSuite) newE() *httpexpect.Expect {
-	return s.newExpect(s.nuiHost())
+func (s *ApiTestSuite) newE() *httpexpect.Expect {
+	return s.newExpect(s.apiHost())
 }
 
-func (s *NuiTestSuite) TearDownTest() {
+func (s *ApiTestSuite) TearDownTest() {
 	s.stopNatsServer()
 	s.testServer = nil
 	s.natsServerOpts = nil
-	s.stopNuiServer()
+	s.stopApiServer()
 }
 
-func (s *NuiTestSuite) ws(path, query string) *httpexpect.Websocket {
+func (s *ApiTestSuite) ws(path, query string) *httpexpect.Websocket {
 	return s.newE().GET(path).WithQueryString(query).WithWebsocketUpgrade().
 		Expect().Status(http.StatusSwitchingProtocols).
 		Websocket()
 }
 
-func (s *NuiTestSuite) nuiHost() string {
-	return "http://127.0.0.1:" + s.nuiServerPort
+func (s *ApiTestSuite) apiHost() string {
+	return "http://127.0.0.1:" + s.apiServerPort
 }

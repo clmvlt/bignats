@@ -49,7 +49,7 @@ export function ConsumersPanel({ conn, stream }: { conn: string, stream: string 
 				{c.paused
 					? <IconButton icon={Play} label={t.consumers.resume} onClick={() => resume.mutate(c.name)} />
 					: <IconButton icon={Pause} label={t.consumers.pause} onClick={() => setPausing(c.name)} />}
-				<IconButton icon={Trash2} label={t.consumers.remove} onClick={() => void remove(c.name)} />
+				<IconButton danger icon={Trash2} label={t.consumers.remove} onClick={() => void remove(c.name)} />
 			</RowActions>
 		) },
 	]

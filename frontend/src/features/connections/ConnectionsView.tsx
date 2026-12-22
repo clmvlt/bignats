@@ -25,7 +25,7 @@ export function ConnectionsView() {
 		{ id: 'actions', label: '', width: '66px', render: c => (
 			<RowActions>
 				<IconButton icon={SlidersHorizontal} label={t.connections.settings} onClick={() => openTab('connection', c.id)} />
-				<IconButton icon={Trash2} label={t.connections.remove} onClick={() => void remove(c)} />
+				<IconButton danger icon={Trash2} label={t.connections.remove} onClick={() => void remove(c)} />
 			</RowActions>
 		) },
 	]

@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { Eraser, KeyRound, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Broom, KeyRound, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { kv as api } from '@/api'
 import type { KvEntry } from '@/api/types'
 import { t } from '@/i18n/fr'
 import { formatDate, formatNumber } from '@/lib/format'
+import { useSaved } from '@/lib/prefs'
 import { useAction } from '@/lib/query'
 import { Badge, Button, confirm, css, Empty, IconButton, Loaded, SearchInput, Split, SwitchField } from '@/ui'
 import { DataTable, RowActions, type Column } from '@/ui/DataTable'
@@ -16,7 +17,7 @@ type Panel = { kind: 'new' } | { kind: 'key', key: string } | null
 export function KeysPanel({ conn, bucket, allowTtl }: { conn: string, bucket: string, allowTtl: boolean }) {
 	const query = useQuery({ queryKey: [conn, 'kv', bucket, 'keys'], queryFn: () => api.keys(conn, bucket) })
 	const [search, setSearch] = useState('')
-	const [showDeleted, setShowDeleted] = useState(false)
+	const [showDeleted, setShowDeleted] = useSaved('kv.showDeleted', false)
 	const [panel, setPanel] = useState<Panel>(null)
 	const refresh = [[conn, 'kv']]
 
@@ -39,8 +40,8 @@ export function KeysPanel({ conn, bucket, allowTtl }: { conn: string, bucket: st
 		{ id: 'date', label: t.kv.updatedAt, width: '150px', sort: k => k.last_update, render: k => formatDate(k.last_update) },
 		{ id: 'actions', label: '', width: '32px', render: k => (
 			<RowActions>{k.is_deleted
-				? <IconButton icon={Eraser} label={t.kv.purgeKey} onClick={() => void askPurge(k.key)} />
-				: <IconButton icon={Trash2} label={t.kv.removeKey} onClick={() => void askRemove(k.key)} />}</RowActions>
+				? <IconButton danger icon={Broom} label={t.kv.purgeKey} onClick={() => void askPurge(k.key)} />
+				: <IconButton danger icon={Trash2} label={t.kv.removeKey} onClick={() => void askRemove(k.key)} />}</RowActions>
 		) },
 	]
 	const activeKey = panel?.kind === 'key' ? panel.key : null
@@ -54,7 +55,7 @@ export function KeysPanel({ conn, bucket, allowTtl }: { conn: string, bucket: st
 				<SearchInput value={search} onChange={setSearch} />
 				<SwitchField label={t.kv.showDeleted} checked={showDeleted} onChange={setShowDeleted} />
 				<span className={css.spacer} />
-				{query.data?.some(k => k.is_deleted) && <Button icon={Eraser} busy={clean.isPending} onClick={() => void askClean()}>{t.kv.purgeDeleted}</Button>}
+				{query.data?.some(k => k.is_deleted) && <Button icon={Broom} busy={clean.isPending} onClick={() => void askClean()}>{t.kv.purgeDeleted}</Button>}
 				<IconButton icon={RefreshCw} label={t.common.refresh} onClick={() => void query.refetch()} />
 			</div>
 			<Loaded query={query}>{() => (
