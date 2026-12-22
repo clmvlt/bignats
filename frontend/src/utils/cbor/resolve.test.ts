@@ -27,8 +27,8 @@ const localStorageMock = (() => {
 Object.defineProperty(globalThis, 'localStorage', { value: localStorageMock })
 
 const logged: { type?: string, body: string }[] = []
-vi.mock('@/stores/log', () => ({
-  default: { add: (entry: { type?: string, body: string }) => { logged.push(entry) } },
+vi.mock('@/lib/log', () => ({
+  log: (type: string, body: string) => { logged.push({ type, body }) },
 }))
 
 /** The log is written after the render that decided on it, so let that happen */
@@ -77,14 +77,14 @@ describe('probing', () => {
   test('should say so when nothing matches rather than pass over it', async () => {
     expect(probeSchemas(payloadOf('[1, 2, 3]'), [PERSON, PRODUCT], 'odd.subject')).toBeUndefined()
 
-    expect((await said()).map(entry => entry.body)).toContain('no schema matches odd.subject')
+    expect((await said()).map(entry => entry.body)).toContain('CDDL : aucun schéma ne convient à odd.subject')
   })
 
   test('should say the same thing only once for a subject', async () => {
     probeSchemas(payloadOf('[1]'), [PERSON], 'noisy.subject')
     probeSchemas(payloadOf('[2]'), [PERSON], 'noisy.subject')
 
-    expect((await said()).filter(entry => entry.body.startsWith('no schema matches'))).toHaveLength(1)
+    expect((await said()).filter(entry => entry.body.startsWith('CDDL : aucun schéma ne convient'))).toHaveLength(1)
   })
 
   test('should warn when the bound leaves schemas untried', async () => {
@@ -92,15 +92,15 @@ describe('probing', () => {
 
     expect(probeSchemas(person, many)).toBeUndefined()
 
-    expect((await said()).find(entry => entry.type == 'warn')?.body).toBe(
-      `no match in the first ${MAX_SCHEMAS_TO_PROBE} of ${many.length} schemas, and the rest were not tried`,
+    expect((await said()).find(entry => entry.type == 'warning')?.body).toBe(
+      `CDDL : aucun des ${MAX_SCHEMAS_TO_PROBE} premiers schémas ne convient, les 3 autres n'ont pas été essayés`,
     )
   })
 
   test('should not warn about the bound when a match is found within it', async () => {
     expect(probeSchemas(person, [PERSON, ...filler(MAX_SCHEMAS_TO_PROBE + 3)])).toMatchObject({ rule: 'person' })
 
-    expect((await said()).filter(entry => entry.type == 'warn')).toHaveLength(0)
+    expect((await said()).filter(entry => entry.type == 'warning')).toHaveLength(0)
   })
 })
 

@@ -1,14 +1,14 @@
 /**
- * End-to-end check: publishes through the NUI API and reads the bytes back
+ * End-to-end check: publishes through the BIGNATS API and reads the bytes back
  * from JetStream, so the CBOR the send card writes is the CBOR the message
  * list reads.
  *
- * Skipped unless NUI_E2E is set. Needs JetStream on :4222, NUI on :31311,
+ * Skipped unless BIGNATS_E2E is set. Needs JetStream on :4222, BIGNATS on :31411,
  * and person.cddl in the schemas directory:
  *
  *   nats-server -js
  *   go run ./cmd/server --cddl-schemas-path=./tests/cddlschemas/default
- *   cd frontend && NUI_E2E=1 npx vitest run src/utils/cbor/e2e.test.ts
+ *   cd frontend && BIGNATS_E2E=1 npx vitest run src/utils/cbor/e2e.test.ts
  */
 
 import { describe, test, expect, beforeAll } from 'vitest'
@@ -17,7 +17,7 @@ import { decodeAndValidateCbor } from './index'
 import { CborEntry, CborField, deriveShape } from './shape'
 import { CborRowsValue, CborValue, emptyValue, toJsValue, toNotation } from './value'
 
-const API = 'http://localhost:31311/api'
+const API = 'http://localhost:31411/api'
 const SUBJECT = 'test.person'
 const STREAM = 'cbor_e2e'
 
@@ -53,7 +53,7 @@ async function publish(text: string, format: MSG_FORMAT) {
   if (error) return { error }
   await api(`/connection/${connectionId}/messages/publish`, {
     subject: SUBJECT,
-    payload: btoa(payload),
+    payload: btoa(payload!),
     headers: {},
   })
   return { error: undefined }
@@ -65,7 +65,7 @@ async function received(): Promise<string[]> {
   return messages.map((message: { payload: string }) => atob(message.payload))
 }
 
-describe.runIf(process.env.NUI_E2E)('CBOR over the NUI API', () => {
+describe.runIf(process.env.BIGNATS_E2E)('CBOR over the BIGNATS API', () => {
 
   beforeAll(async () => {
     const schemas = await api('/cddl')
@@ -132,20 +132,20 @@ describe.runIf(process.env.NUI_E2E)('CBOR over the NUI API', () => {
     const entries = (field as { entries: CborEntry[] }).entries
 
     // fill in the members the rule requires, as the form lays them out
-    const { rows } = emptyValue(field) as CborRowsValue
+    const { rows } = emptyValue(field!) as CborRowsValue
     const value: CborValue = {
       kind: 'rows',
       rows: rows.map(row => ({ ...row, value: sampleOf(entries[row.entry].value) })),
     }
-    const { text, errors } = toNotation(field, value)
+    const { text, errors } = toNotation(field!, value)
 
     expect(errors).toEqual([])
-    expect(await publish(text, MSG_FORMAT.CBOR)).toEqual({ error: undefined })
+    expect(await publish(text!, MSG_FORMAT.CBOR)).toEqual({ error: undefined })
 
     const payloads = await received()
     const decoded = decodeAndValidateCbor(payloads[before], personSchema, 'person')
 
-    expect(decoded.data).toEqual(toJsValue(field, value).value)
+    expect(decoded.data).toEqual(toJsValue(field!, value).value)
     expect(decoded.valid).toBe(true)
   })
 })

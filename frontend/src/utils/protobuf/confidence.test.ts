@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, it } from 'vitest'
+import { describe, expect, beforeEach, it } from 'vitest'
 import { TopicTrie } from './TopicTrie'
 
 describe('Confidence Algorithms', () => {

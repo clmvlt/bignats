@@ -1,0 +1,40 @@
+import { QueryCache, QueryClient, useMutation } from '@tanstack/react-query'
+import { toast } from '@/ui/toast'
+import { ApiError } from './http'
+import { log } from './log'
+
+export const messageOf = (e: unknown) => e instanceof Error ? e.message : String(e)
+
+export const queryClient = new QueryClient({
+	queryCache: new QueryCache({ onError: (e, q) => log('error', String(q.queryKey.slice(1).join(' › ')), messageOf(e)) }),
+	defaultOptions: {
+		queries: {
+			staleTime: 5000,
+			// une réponse de l'API est définitive ; seule une coupure réseau mérite un nouvel essai
+			retry: (count, e) => !(e instanceof ApiError) && count < 2,
+		},
+	},
+})
+
+/**
+ * Action de l'utilisateur : notifie le résultat, le journalise et rafraîchit les données touchées.
+ * Les clés sont [connexion, type, nom] ; invalider un préfixe rafraîchit tout ce qu'il contient.
+ */
+export function useAction<V = void, R = unknown>(
+	run: (variables: V) => Promise<R>,
+	options: { done?: string | ((result: R, variables: V) => string | undefined), failed: string, refresh?: unknown[][], onSuccess?: (result: R, variables: V) => void },
+) {
+	return useMutation({
+		mutationFn: run,
+		onSuccess: (result, variables) => {
+			for (const queryKey of options.refresh ?? []) void queryClient.invalidateQueries({ queryKey })
+			const text = typeof options.done === 'function' ? options.done(result, variables) : options.done
+			if (text) { toast('success', text); log('success', text) }
+			options.onSuccess?.(result, variables)
+		},
+		onError: e => {
+			toast('error', options.failed, messageOf(e))
+			log('error', options.failed, messageOf(e))
+		},
+	})
+}

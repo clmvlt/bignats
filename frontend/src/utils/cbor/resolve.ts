@@ -10,8 +10,7 @@
 import { CborDecodedData, CddlSchema } from '@/types/Cbor'
 import { decodeAndValidateCbor, getRulesFromSchema, validateCborPayload } from '.'
 import { CddlTopicCache } from './CddlTopicCache'
-import logSo from '@/stores/log'
-import { MESSAGE_TYPE } from '@/stores/log/utils'
+import { log, type LogLevel } from '@/lib/log'
 
 /** Below this a remembered mapping has been wrong too often to be worth trying */
 const CACHE_CONFIDENCE_THRESHOLD = 0.5
@@ -183,8 +182,8 @@ export function probeSchemas(
     const rule = getRulesFromSchema(schema)
       .find(candidate => validateCborPayload(binaryData, schema, candidate).valid)
     if (rule) {
-      report(`hit:${subject ?? ''}:${schema.name}:${rule}`, MESSAGE_TYPE.INFO,
-        `${schema.name} \u203a ${rule} matches this payload`, subject)
+      report(`hit:${subject ?? ''}:${schema.name}:${rule}`, 'info',
+        `contenu lu avec ${schema.name} \u203a ${rule}`, subject)
       return { schema, rule }
     }
   }
@@ -195,15 +194,15 @@ export function probeSchemas(
   if (probed.length == 0) return undefined
 
   if (usable.length > probed.length) {
-    report(`bound:${usable.length}`, MESSAGE_TYPE.WARNING,
-      `no match in the first ${probed.length} of ${usable.length} schemas, and the rest were not tried`,
-      'pick the schema and type by hand, or keep fewer .cddl files in the schemas directory')
+    report(`bound:${usable.length}`, 'warning',
+      `aucun des ${probed.length} premiers schémas ne convient, les ${usable.length - probed.length} autres n'ont pas été essayés`,
+      'Choisissez le schéma à la main, ou gardez moins de fichiers .cddl dans le dossier.')
     return undefined
   }
 
-  report(`miss:${subject ?? ''}`, MESSAGE_TYPE.INFO,
-    `no schema matches ${subject ? subject : 'this payload'}`,
-    `tried every rule of ${probed.length} schema${probed.length == 1 ? '' : 's'}; showing plain CBOR`)
+  report(`miss:${subject ?? ''}`, 'info',
+    `aucun schéma ne convient à ${subject ? subject : 'ce contenu'}`,
+    `${probed.length} schéma(s) essayé(s) ; le CBOR est affiché tel quel.`)
   return undefined
 }
 
@@ -214,10 +213,10 @@ export function probeSchemas(
  * from there would be changing one component while another is drawing. What is
  * said is settled now and said as soon as the render is over.
  */
-function report(key: string, type: MESSAGE_TYPE, body: string, data?: string): void {
+function report(key: string, level: LogLevel, title: string, detail?: string): void {
   if (reported.has(key)) return
   reported.add(key)
-  queueMicrotask(() => logSo.add({ type, title: 'CDDL', body, data }))
+  queueMicrotask(() => log(level, `CDDL : ${title}`, detail))
 }
 
 /** Forget every kept answer: for tests, and for a schemas directory reread */

@@ -9,7 +9,7 @@ import { CborEntry, CborField, deriveShape } from './shape'
 function shapeOf(content: string, rule: string): CborField {
   const { field, error } = deriveShape(content, rule)
   expect(error).toBeUndefined()
-  return field
+  return field!
 }
 
 /** The entries of a rule that shapes a map or an array */

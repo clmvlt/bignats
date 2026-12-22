@@ -1,0 +1,6 @@
+.logo { display: inline-flex; font: italic 900 25px/1 'Roboto Condensed', 'Arial Narrow', sans-serif; letter-spacing: -.01em; user-select: none; }
+.logo b { font-weight: 500; }
+.large { font-size: 60px; color: var(--accent-text); }
+.plate { padding: 6px 10px; border-radius: var(--radius); background: #fff; }
+.plate img { display: block; height: 32px; max-width: 180px; object-fit: contain; }
+.large.plate img { height: 96px; max-width: 360px; }

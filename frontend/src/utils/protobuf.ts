@@ -54,9 +54,9 @@ export function createUnifiedProtoRoot(schemas: ProtoSchema[]): Root {
   // Set up custom fetch function for imports
   root.fetch = (filename, callback) => {
     if (fileMap.has(filename)) {
-      callback(null, fileMap.get(filename)!)
+      callback(null as unknown as Error, fileMap.get(filename)!)
     } else {
-      callback(new Error(`Import not found: ${filename}`), null)
+      callback(new Error(`Import not found: ${filename}`))
     }
   }
   
@@ -68,11 +68,12 @@ export function createUnifiedProtoRoot(schemas: ProtoSchema[]): Root {
           ? Root.fromJSON(JSON.parse(schema.content))
           : parse(schema.content, { keepCase: true }).root
 
-        if (parsedRoot?.nested) {
+        const nested = parsedRoot?.nested
+        if (nested) {
           // Merge the parsed content into our unified root
-          Object.keys(parsedRoot.nested).forEach(key => {
-            if (parsedRoot.nested[key]) {
-              root.add(parsedRoot.nested[key])
+          Object.keys(nested).forEach(key => {
+            if (nested[key]) {
+              root.add(nested[key])
             }
           })
         }
@@ -86,39 +87,13 @@ export function createUnifiedProtoRoot(schemas: ProtoSchema[]): Root {
       root.resolveAll()
     } catch (resolveError) {
       // Schemas may have missing dependencies - log but don't fail
-      console.warn('Protobuf types could not be resolved:', resolveError.message || resolveError)
+      console.warn('Protobuf types could not be resolved:', resolveError)
     }
   } catch (error) {
-    console.error('Failed to create unified root:', error.message || error)
+    console.error('Failed to create unified root:', error)
   }
   
   return root
-}
-
-/**
- * Parses multiple proto schemas with import resolution
- * @param schemas Array of all available proto schemas
- * @param targetSchemaName Name of the main schema to parse
- * @returns Parsed schema with resolved imports
- */
-export function parseProtoSchemaWithImports(schemas: ProtoSchema[], targetSchemaName: string): ProtoSchema {
-  const targetSchema = schemas.find(s => s.name === targetSchemaName)
-  if (!targetSchema) {
-    return {
-      name: targetSchemaName,
-      content: '',
-      root: null,
-      error: 'Schema not found'
-    }
-  }
-  
-  const unifiedRoot = createUnifiedProtoRoot(schemas)
-  
-  return {
-    name: targetSchemaName,
-    content: targetSchema.content,
-    root: unifiedRoot,
-  }
 }
 
 export function decodeProtobufMessage(
@@ -190,7 +165,7 @@ export function decodeProtobufMessage(
 
     const recognizedFieldCount = messageType.fieldsArray.filter(field => {
       if (!Object.prototype.hasOwnProperty.call(decoded, field.name)) return false
-      const value = decoded[field.name]
+      const value = (decoded as unknown as Record<string, any>)[field.name]
       if (field.repeated) return value.length > 0
       if (field.map) return Object.keys(value).length > 0
       return true
@@ -278,26 +253,10 @@ export function getMessageTypesFromSchema(schema: ProtoSchema): string[] {
     
     collectTypes(parsed.root)
   } catch (error) {
-    console.warn('Failed to parse schema for message types:', error.message || error)
+    console.warn('Failed to parse schema for message types:', error)
     // Fallback to getAllMessageTypes if parsing individual schema fails
     return getAllMessageTypes(schema)
   }
   
   return types
-}
-
-export function autoDetectMessageType(
-  payloadBase64: string, 
-  schema: ProtoSchema
-): string | null {
-  const messageTypes = getAllMessageTypes(schema)
-  
-  for (const messageType of messageTypes) {
-    const result = decodeProtobufMessage(payloadBase64, schema, messageType)
-    if (result.success) {
-      return messageType
-    }
-  }
-  
-  return null
 }

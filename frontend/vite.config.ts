@@ -1,33 +1,18 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react-swc'
-import path from 'path'
+import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vitest/config'
 
-
-
-// https://vitejs.dev/config/
-export default defineConfig (( ) => {
-    const isDesktop = process.env.VITE_TARGET == "desktop"
-    console.log(isDesktop)
-
-    return {
-        plugins: [react()],
-        server: {
-            cors: false
-        },
-        base: "./",
-        build: {
-            outDir: isDesktop ? './dist-app' : 'dist',
-            sourcemap: true,
-        },
-        resolve: {
-            alias: {
-                '@': path.resolve(import.meta.dirname, './src'),
-                'react': path.resolve(import.meta.dirname, './node_modules/react'),
-                'react-dom': path.resolve(import.meta.dirname, './node_modules/react-dom'),
-            }
-        },
-        worker: {
-            format: 'es'
-        }
-    }
-})
+// Mode "desktop" : interface embarquée par Wails dans l'exécutable.
+export default defineConfig(({ mode }) => ({
+	plugins: [react()],
+	base: './',
+	server: { port: 5173, strictPort: true, host: '127.0.0.1' },
+	build: {
+		outDir: mode === 'desktop' ? 'dist-app' : 'dist',
+		chunkSizeWarningLimit: 6000,
+	},
+	resolve: {
+		alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+	},
+	worker: { format: 'es' },
+}))

@@ -19,7 +19,7 @@ export enum MSG_FORMAT_EDIT {
 	CBOR = "cbor",
 }
 
-/** trasforma una stringa in un JSON gestendo gl errori */
+/** Lit un JSON sans lever d'erreur. */
 export function toJson(text: string): { json: JSON, success: boolean } {
 	let json = null
 	let success = false
@@ -91,7 +91,7 @@ export function toPayload(text: string, format: MSG_FORMAT): { payload?: string,
 	if (format != MSG_FORMAT.CBOR) return { payload: stringToBinaryString(text) }
 	// the fields write nothing at all while the rule is still waiting on one of
 	// them, and "the payload is empty" is not what the writer needs to hear
-	if (!text?.trim()) return { error: "there is nothing to send yet" }
+	if (!text?.trim()) return { error: "Il n'y a encore rien à envoyer." }
 	const encoded = encodeCborPayload(text)
 	if (!encoded.success) return { error: [encoded.error, ...encoded.validationErrors ?? []].join("\n") }
 	return { payload: encoded.payload }

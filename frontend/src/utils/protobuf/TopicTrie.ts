@@ -51,7 +51,7 @@ const SPECIFICITY_CONFIDENCE_WEIGHT = 5
 const DEFAULT_CLEANUP_MIN_CONFIDENCE = 0.2
 const MAX_PATTERN_EXAMPLES = 5
 
-import { ProtobufValidator, MAX_TOPIC_LENGTH, MAX_SCHEMA_LENGTH, MAX_MESSAGE_TYPE_LENGTH } from './validation'
+import { ProtobufValidator } from './validation'
 
 export interface SchemaMapping {
   schema: string
@@ -223,11 +223,12 @@ export class TopicTrie {
     let current = this.root
     
     for (const segment of segments) {
-      current = current.children.get(segment)
-      if (!current) return null
+      const next = current.children.get(segment)
+      if (!next) return null
+      current = next
     }
     
-    return current.isTerminal ? current.mapping : null
+    return current.isTerminal ? current.mapping ?? null : null
   }
   
   private findBestWildcardMatch(segments: string[]): SchemaMapping | null {
@@ -363,7 +364,7 @@ export class TopicTrie {
   private findMatchingNode(topic: string): TrieNode | null {
     const segments = topic.split('.')
     
-    let current = this.root
+    let current: TrieNode | undefined = this.root
     for (const segment of segments) {
       current = current.children.get(segment)
       if (!current) break

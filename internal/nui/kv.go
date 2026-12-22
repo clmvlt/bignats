@@ -103,20 +103,21 @@ func (a *App) HandleShowBucket(c *fiber.Ctx) error {
 
 func parseStreamConfigToKeyValueConfig(scfg jetstream.StreamConfig) jetstream.KeyValueConfig {
 	return jetstream.KeyValueConfig{
-		Bucket:       strings.TrimPrefix(scfg.Name, KV_STREAM_PREFIX),
-		Description:  scfg.Description,
-		MaxValueSize: scfg.MaxMsgSize,
-		History:      uint8(scfg.MaxMsgsPerSubject),
-		TTL:          scfg.MaxAge,
-		MaxBytes:     scfg.MaxBytes,
-		Storage:      scfg.Storage,
-		Replicas:     scfg.Replicas,
-		Placement:    scfg.Placement,
-		RePublish:    scfg.RePublish,
-		Mirror:       scfg.Mirror,
-		Sources:      scfg.Sources,
-		Compression:  scfg.Compression != jetstream.NoCompression,
-		Metadata:     scfg.Metadata,
+		Bucket:         strings.TrimPrefix(scfg.Name, KV_STREAM_PREFIX),
+		Description:    scfg.Description,
+		MaxValueSize:   scfg.MaxMsgSize,
+		History:        uint8(scfg.MaxMsgsPerSubject),
+		TTL:            scfg.MaxAge,
+		MaxBytes:       scfg.MaxBytes,
+		Storage:        scfg.Storage,
+		Replicas:       scfg.Replicas,
+		Placement:      scfg.Placement,
+		RePublish:      scfg.RePublish,
+		Mirror:         scfg.Mirror,
+		Sources:        scfg.Sources,
+		Compression:    scfg.Compression != jetstream.NoCompression,
+		Metadata:       scfg.Metadata,
+		LimitMarkerTTL: scfg.SubjectDeleteMarkerTTL,
 	}
 }
 

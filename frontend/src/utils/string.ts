@@ -28,13 +28,12 @@ export function stringToBinaryString(str: string): string {
 	return binaryString;
 }
 
-/**
-  * Esporta un numero intero in formato con divisione in migliaia
-  */
-export function formatNumber(value: number | string, separator: string = "'") {
-	if (value == null) return '--';
-	const num = typeof value === 'string' ? Number(value) : value;
-	if (isNaN(num)) return '--';
-	const intStr = num.toFixed(0)
-	return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+/** Vrai si ces octets sont du texte UTF-8, donc modifiables sans perte. */
+export function isUtf8(binaryString: string): boolean {
+	try {
+		new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binaryString, c => c.charCodeAt(0)))
+		return true
+	} catch {
+		return false
+	}
 }

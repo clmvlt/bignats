@@ -30,7 +30,7 @@ person = {
 function fieldOf(content: string, rule: string): CborField {
   const { field, error } = deriveShape(content, rule)
   expect(error).toBeUndefined()
-  return field
+  return field!
 }
 
 /** The rows of a map or an array value, failing the test rather than the type check */
@@ -238,7 +238,7 @@ describe('round trips', () => {
     const value = type(type(add(field, emptyValue(field), 1), 0, 'ada'), 1, '36')
     const { text } = toNotation(field, value)
 
-    expect(toJsValue(field, fromNotation(field, text).value).value).toEqual({ name: 'ada', age: 36 })
+    expect(toJsValue(field, fromNotation(field, text!).value).value).toEqual({ name: 'ada', age: 36 })
   })
 
   test('should come back the same through a payload', () => {
@@ -255,7 +255,7 @@ describe('round trips', () => {
     const { payload, errors } = toPayloadOfValue(field, value)
 
     expect(errors).toEqual([])
-    expect(validateCborPayload(payload, { id: 'p', name: 'p.cddl', content: PERSON }, 'person'))
+    expect(validateCborPayload(payload!, { id: 'p', name: 'p.cddl', content: PERSON }, 'person'))
       .toEqual({ valid: true, errors: [] })
   })
 

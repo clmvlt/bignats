@@ -1,42 +1,20 @@
 {
-    "compilerOptions": {
-        "target": "ES2020",
-        "moduleResolution": "bundler",
-        "lib": [
-            "ES2020",
-            "DOM",
-            "DOM.Iterable"
-        ],
-        "module": "esnext",
-        "typeRoots": [
-            "node_modules/@types",
-        ],
-        "paths": {
-            "@/*": [
-                "./src/*"
-            ]
-        },
-        "useDefineForClassFields": true,
-        "skipLibCheck": true,
-        "allowSyntheticDefaultImports": true,
-        "allowImportingTsExtensions": true,
-        "resolveJsonModule": true,
-        "isolatedModules": true,
-        "noEmit": true,
-        "noUnusedLocals": false,
-        "jsx": "react-jsx",
-        "strict": false,
-        "noUnusedParameters": false,
-        "noFallthroughCasesInSwitch": true,
-        "checkJs": false,
-        "noImplicitAny": false,
-        "strictNullChecks": false,
-        "esModuleInterop": true,
-    },
-    "include": [
-        "src",
-    ],
-    "exclude": [
-        "node_modules"
-    ]
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["vite/client", "node"],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src"]
 }

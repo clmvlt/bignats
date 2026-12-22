@@ -93,27 +93,27 @@ describe('decodeCborPayload', () => {
     test('should render a byte string as hex rather than as an index map', () => {
       const result = decodeCborPayload(payloadOf("{\"blob\": h'deadbeef'}"))
 
-      expect(JSON.parse(result.dataJson)).toEqual({ blob: "h'deadbeef'" })
+      expect(JSON.parse(result.dataJson!)).toEqual({ blob: "h'deadbeef'" })
     })
 
     test('should render a bignum as digits instead of failing to serialize', () => {
       const result = decodeCborPayload(payloadOf('18446744073709551616'))
 
       expect(result.success).toBe(true)
-      expect(JSON.parse(result.dataJson)).toBe('18446744073709551616')
+      expect(JSON.parse(result.dataJson!)).toBe('18446744073709551616')
     })
 
     test('should render an unassigned simple value instead of failing to serialize', () => {
       const result = decodeCborPayload(payloadOf('simple(19)'))
 
       expect(result.success).toBe(true)
-      expect(JSON.parse(result.dataJson)).toBe('simple(19)')
+      expect(JSON.parse(result.dataJson!)).toBe('simple(19)')
     })
 
     test('should keep the tag number of a tagged value', () => {
       const result = decodeCborPayload(payloadOf('999("payload")'))
 
-      expect(JSON.parse(result.dataJson)).toEqual({ tag: 999, value: 'payload' })
+      expect(JSON.parse(result.dataJson!)).toEqual({ tag: 999, value: 'payload' })
     })
 
     test('should keep the tag number of a tagged byte string', () => {
@@ -122,20 +122,20 @@ describe('decodeCborPayload', () => {
       const result = decodeCborPayload(payloadOf(`37(h'000102030405060708090a0b0c0d0e0f')`))
 
       expect(result.success).toBe(true)
-      expect(JSON.parse(result.dataJson))
+      expect(JSON.parse(result.dataJson!))
         .toEqual({ tag: 37, value: `h'000102030405060708090a0b0c0d0e0f'` })
     })
 
     test('should keep the pairs of a map whose keys are not text', () => {
       const result = decodeCborPayload(payloadOf('{1: "x", 2: "y"}'))
 
-      expect(JSON.parse(result.dataJson)).toEqual([[1, 'x'], [2, 'y']])
+      expect(JSON.parse(result.dataJson!)).toEqual([[1, 'x'], [2, 'y']])
     })
 
     test('should render undefined as null', () => {
       const result = decodeCborPayload(bytesToBinaryString(new Uint8Array([0x81, 0xf7])))
 
-      expect(JSON.parse(result.dataJson)).toEqual([null])
+      expect(JSON.parse(result.dataJson!)).toEqual([null])
     })
   })
 })
@@ -273,13 +273,13 @@ describe('encodeCborPayload', () => {
     const result = encodeCborPayload('{"name": "ada", "age": 36}')
 
     expect(result.success).toBe(true)
-    expect(decodeCborPayload(result.payload).data).toEqual({ name: 'ada', age: 36 })
+    expect(decodeCborPayload(result.payload!).data).toEqual({ name: 'ada', age: 36 })
   })
 
   test('should encode the CBOR types JSON has no syntax for', () => {
     const result = encodeCborPayload("h'deadbeef'")
 
-    expect(Array.from(binaryStringToBytes(result.payload))).toEqual([0x44, 0xde, 0xad, 0xbe, 0xef])
+    expect(Array.from(binaryStringToBytes(result.payload!))).toEqual([0x44, 0xde, 0xad, 0xbe, 0xef])
   })
 
   test('should refuse an empty payload', () => {
@@ -292,7 +292,7 @@ describe('encodeCborPayload', () => {
 
     expect(result.success).toBe(false)
     expect(result.error).toMatch(/^CBOR encode failed: /)
-    expect(result.payload).toBeUndefined()
+    expect(result.payload!).toBeUndefined()
   })
 
   test('should refuse a sequence, which NUI would not read back', () => {
@@ -315,14 +315,14 @@ describe('encodeCborPayload', () => {
     expect(result.success).toBe(false)
     expect(result.error).toContain("'person'")
     expect(result.validationErrors?.[0]).toMatch(/^\/age: /)
-    expect(result.payload).toBeUndefined()
+    expect(result.payload!).toBeUndefined()
   })
 
   test('should produce a payload the decoder reads back unchanged', () => {
     const text = '{"name": "ada", "age": 36}'
 
     const encoded = encodeCborPayload(text)
-    const decoded = decodeAndValidateCbor(encoded.payload, personSchema, 'person')
+    const decoded = decodeAndValidateCbor(encoded.payload!, personSchema, 'person')
 
     expect(decoded.valid).toBe(true)
     expect(decoded.data).toEqual(JSON.parse(text))
