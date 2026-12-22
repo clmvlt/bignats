@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"time"
 
 	natsConn "github.com/clmvlt/bignats/internal/connection"
 	"github.com/clmvlt/bignats/internal/metrics"
@@ -318,9 +319,10 @@ func parseToClientMessage(ctx context.Context, natsMsg <-chan *nats.Msg, clientM
 				return
 			}
 			cm := &NatsMsg{
-				Subject: msg.Subject,
-				Payload: msg.Data,
-				Headers: msg.Header,
+				Subject:    msg.Subject,
+				Payload:    msg.Data,
+				Headers:    msg.Header,
+				ReceivedAt: time.Now(),
 			}
 			clientMgs <- cm
 		}

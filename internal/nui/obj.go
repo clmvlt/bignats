@@ -60,7 +60,7 @@ func (a *App) HandleIndexObjStores(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleShowObjStore(c *fiber.Ctx) error {
-	os, ok, err := a.objStoreOrFail(c, c.Params("bucket"))
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
@@ -70,7 +70,7 @@ func (a *App) HandleShowObjStore(c *fiber.Ctx) error {
 	}
 	objStore := a.NewObjectStoreState(status)
 	// retrieve config from the related stream cause no direct api available for get obj store config
-	stream, ok, err := a.streamOrFail(c, OBJ_STREAM_PREFIX+c.Params("bucket"))
+	stream, ok, err := a.streamOrFail(c, OBJ_STREAM_PREFIX+param(c, "bucket"))
 	if !ok {
 		return err
 	}
@@ -130,8 +130,8 @@ func (a *App) HandleDeleteObjStore(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	bucket := c.Params("bucket")
-	_, ok, err = a.objStoreOrFail(c, c.Params("bucket"))
+	bucket := param(c, "bucket")
+	_, ok, err = a.objStoreOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
@@ -143,7 +143,7 @@ func (a *App) HandleDeleteObjStore(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleListObjInfos(c *fiber.Ctx) error {
-	os, ok, err := a.objStoreOrFail(c, c.Params("bucket"))
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
@@ -162,11 +162,11 @@ func (a *App) HandleListObjInfos(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleGetObjInfo(c *fiber.Ctx) error {
-	os, ok, err := a.objStoreOrFail(c, c.Params("bucket"))
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
-	objInfo, ok, err := a.objInfoOrFail(c, os, c.Params("object"), c.Query("show_deleted") == "true")
+	objInfo, ok, err := a.objInfoOrFail(c, os, param(c, "object"), c.Query("show_deleted") == "true")
 	if !ok {
 		return err
 	}
@@ -174,11 +174,11 @@ func (a *App) HandleGetObjInfo(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleUpdateObjInfo(c *fiber.Ctx) error {
-	os, ok, err := a.objStoreOrFail(c, c.Params("bucket"))
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
-	objInfo, ok, err := a.objInfoOrFail(c, os, c.Params("object"), c.Query("show_deleted") == "true")
+	objInfo, ok, err := a.objInfoOrFail(c, os, param(c, "object"), c.Query("show_deleted") == "true")
 	if !ok {
 		return err
 	}
@@ -187,13 +187,13 @@ func (a *App) HandleUpdateObjInfo(c *fiber.Ctx) error {
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
-	err = os.UpdateMeta(c.Context(), c.Params("object"), objMeta)
+	err = os.UpdateMeta(c.Context(), param(c, "object"), objMeta)
 	if err != nil {
 		return a.logAndFiberError(c, err, 500)
 	}
 	name := objMeta.Name
 	if name == "" {
-		name = c.Params("object")
+		name = param(c, "object")
 	}
 	objInfo, ok, err = a.objInfoOrFail(c, os, name, c.Query("show_deleted") == "true")
 	if !ok {
@@ -203,15 +203,15 @@ func (a *App) HandleUpdateObjInfo(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleDownloadObj(c *fiber.Ctx) error {
-	os, ok, err := a.objStoreOrFail(c, c.Params("bucket"))
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
-	objResult, ok, err := a.objResultOrFail(c, os, c.Params("object"), c.Query("show_deleted") == "true")
+	objResult, ok, err := a.objResultOrFail(c, os, param(c, "object"), c.Query("show_deleted") == "true")
 	if !ok {
 		return err
 	}
-	objInfo, ok, err := a.objInfoOrFail(c, os, c.Params("object"), c.Query("show_deleted") == "true")
+	objInfo, ok, err := a.objInfoOrFail(c, os, param(c, "object"), c.Query("show_deleted") == "true")
 	if !ok {
 		_ = objResult.Close()
 		return err
@@ -222,12 +222,12 @@ func (a *App) HandleDownloadObj(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleUploadObj(c *fiber.Ctx) error {
-	os, ok, err := a.objStoreOrFail(c, c.Params("bucket"))
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
 	objMeta := jetstream.ObjectMeta{}
-	objMeta.Name = c.Params("object")
+	objMeta.Name = param(c, "object")
 	fh, err := c.FormFile("payload")
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
@@ -245,15 +245,15 @@ func (a *App) HandleUploadObj(c *fiber.Ctx) error {
 }
 
 func (a *App) DeleteObj(c *fiber.Ctx) error {
-	os, ok, err := a.objStoreOrFail(c, c.Params("bucket"))
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
-	_, ok, err = a.objInfoOrFail(c, os, c.Params("object"), c.Query("show_deleted") == "true")
+	_, ok, err = a.objInfoOrFail(c, os, param(c, "object"), c.Query("show_deleted") == "true")
 	if !ok {
 		return err
 	}
-	err = os.Delete(c.Context(), c.Params("object"))
+	err = os.Delete(c.Context(), param(c, "object"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 500)
 	}

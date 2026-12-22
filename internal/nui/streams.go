@@ -40,7 +40,7 @@ func (a *App) HandleIndexStreams(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleShowStream(c *fiber.Ctx) error {
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return c.Status(422).JSON("stream_name is required")
 	}
@@ -106,7 +106,7 @@ func (a *App) HandleDeleteStream(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return c.Status(422).JSON("stream_name is required")
 	}
@@ -169,7 +169,7 @@ func (a *App) HandlePurgeStream(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return c.Status(422).JSON("stream_name is required")
 	}
@@ -189,7 +189,7 @@ func (a *App) HandlePurgeStream(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleSealStream(c *fiber.Ctx) error {
-	//conn, err := a.nui.ConnPool.Get(c.Params("connection_id"))
+	//conn, err := a.nui.ConnPool.Get(param(c, "connection_id"))
 	//if err != nil {
 	//	return a.logAndFiberError(c,err,404)
 	//}
@@ -197,7 +197,7 @@ func (a *App) HandleSealStream(c *fiber.Ctx) error {
 	//if err != nil {
 	//	return a.logAndFiberError(c,err,422)
 	//}
-	//streamName := c.Params("stream_name")
+	//streamName := param(c, "stream_name")
 	//if streamName == "" {
 	//	return c.Status(422).JSON("stream_name is required")
 	//}
@@ -217,7 +217,7 @@ func (a *App) HandleIndexStreamMessages(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return c.Status(422).JSON("stream_name is required")
 	}
@@ -470,7 +470,7 @@ func (a *App) HandleDeleteStreamMessage(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return c.Status(422).JSON("stream_name is required")
 	}
@@ -478,7 +478,7 @@ func (a *App) HandleDeleteStreamMessage(c *fiber.Ctx) error {
 	if err != nil {
 		return a.logAndFiberError(c, err, 500)
 	}
-	seq, err := strconv.ParseUint(c.Params("seq"), 10, 64)
+	seq, err := strconv.ParseUint(param(c, "seq"), 10, 64)
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
@@ -522,7 +522,7 @@ func (a *App) HandleDeleteStreamMessages(c *fiber.Ctx) error {
 	if len(req.Seqs) == 0 || len(req.Seqs) > maxDeleteBatch {
 		return a.logAndFiberError(c, fmt.Errorf("seqs must hold between 1 and %d sequences", maxDeleteBatch), 422)
 	}
-	stream, ok, err := a.streamOrFail(c, c.Params("stream_name"))
+	stream, ok, err := a.streamOrFail(c, param(c, "stream_name"))
 	if !ok {
 		return err
 	}

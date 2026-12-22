@@ -4,7 +4,7 @@
 .pane { height: 100%; }
 .crash { padding: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 
-.sidebar { width: 236px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 10px; background: var(--side-bg); color: var(--side-fg); }
+.sidebar { width: var(--side-width); flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 10px; background: var(--side-bg); color: var(--side-fg); }
 .brand { align-self: flex-start; margin: 2px 2px 10px; padding: 4px 6px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--radius); }
 .connections { flex: 1; min-height: 0; overflow: hidden auto; list-style: none; margin: 8px 0; padding: 8px 0; border-block: 1px solid var(--side-hover); scrollbar-color: var(--side-soft) transparent; scrollbar-width: thin; }
 .connection { display: flex; align-items: center; gap: 2px; }
@@ -23,7 +23,7 @@
 .dot[data-status='connecting'] { background: #f2b430; }
 .dot[data-status='disconnected'] { background: #231f20; }
 
-.tabbar { display: flex; flex-shrink: 0; height: 38px; overflow-x: auto; scrollbar-width: thin; background: var(--bg-soft); border-bottom: 1px solid var(--border); }
+.tabbar { display: flex; flex-shrink: 0; height: 38px; overflow-x: auto; scrollbar-width: none; background: var(--bg-soft); border-bottom: 1px solid var(--border); }
 .tab { display: flex; align-items: center; flex-shrink: 0; max-width: 260px; border-right: 1px solid var(--border); border-top: 3px solid transparent; }
 .tab > button { border: 0; background: none; cursor: pointer; color: var(--fg-soft); }
 .tab > button:first-child { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 7px; padding: 0 2px 0 11px; white-space: nowrap; }
@@ -37,4 +37,4 @@
 .tabClose { width: 22px; height: 22px; margin-right: 6px; padding: 0; display: grid; place-items: center; border-radius: 4px; }
 .tabClose:hover { background: var(--bg-active); color: var(--accent-text); }
 
-@media (max-width: 900px) { .sidebar { width: 196px; } }
+

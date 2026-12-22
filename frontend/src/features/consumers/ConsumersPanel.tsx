@@ -38,12 +38,12 @@ export function ConsumersPanel({ conn, stream }: { conn: string, stream: string 
 
 	const columns: Column<ConsumerInfo>[] = [
 		{ id: 'name', label: t.fields.name, width: 'minmax(120px, 1.4fr)', sort: c => c.name, render: c => <strong>{c.name}</strong> },
+		{ id: 'state', label: t.common.state, width: '80px', render: c => c.paused ? <Badge tone="warn">{t.consumers.isPaused}</Badge> : <Badge tone="ok">{t.consumers.isActive}</Badge> },
 		{ id: 'type', label: t.consumers.type, width: '70px', render: c => <Badge>{c.config.deliver_subject ? 'push' : 'pull'}</Badge> },
 		{ id: 'filter', label: t.consumers.filter, width: 'minmax(100px, 1.4fr)', render: c => <span className={css.mono}>{c.config.filter_subject || c.config.filter_subjects?.join(', ') || '>'}</span> },
 		{ id: 'pending', label: t.consumers.pending, width: '90px', right: true, sort: c => c.num_pending, render: c => formatNumber(c.num_pending) },
 		{ id: 'ack', label: t.consumers.ackPending, width: '110px', right: true, sort: c => c.num_ack_pending, render: c => formatNumber(c.num_ack_pending) },
 		{ id: 'redelivered', label: t.consumers.redelivered, width: '100px', right: true, sort: c => c.num_redelivered, render: c => formatNumber(c.num_redelivered) },
-		{ id: 'state', label: t.common.state, width: '80px', render: c => c.paused ? <Badge tone="warn">{t.consumers.isPaused}</Badge> : <Badge tone="ok">{t.consumers.isActive}</Badge> },
 		{ id: 'actions', label: '', width: '66px', render: c => (
 			<RowActions>
 				{c.paused
@@ -73,8 +73,14 @@ export function ConsumersPanel({ conn, stream }: { conn: string, stream: string 
 	)
 }
 
+/** Dans une heure, au format local attendu par `datetime-local`. */
+function inOneHour() {
+	const date = new Date(Date.now() + 3_600_000)
+	return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 19)
+}
+
 function PauseDialog({ name, busy, onClose, onPause }: { name: string, busy: boolean, onClose: () => void, onPause: (until: string) => void }) {
-	const [until, setUntil] = useState('')
+	const [until, setUntil] = useState(inOneHour)
 	const date = new Date(until)
 	const valid = !isNaN(date.getTime()) && date > new Date()
 	return (

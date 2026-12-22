@@ -1,6 +1,7 @@
 /* Couleurs et mesures de Bignats. Le rouge est la couleur de marque : une action
    destructrice se reconnaît à son icône et à son libellé, jamais à sa seule couleur. */
 :root {
+	--side-width: 236px;
 	--red: #c8102e;
 	--red-strong: #a50d26;
 	--red-soft: #fdecee;
@@ -69,3 +70,5 @@ h1, h2, h3, p { margin: 0; }
 ::selection { background: var(--red); color: var(--on-red); }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
+
+@media (max-width: 900px) { :root { --side-width: 196px; } }

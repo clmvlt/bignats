@@ -7,10 +7,10 @@ import (
 )
 
 func (a *App) HandleIndexSubscriptions(c *fiber.Ctx) error {
-	if c.Params("id") == "" {
+	if param(c, "id") == "" {
 		return c.Status(422).JSON("id is required")
 	}
-	conn, err := a.nui.ConnRepo.GetById(c.Params("id"))
+	conn, err := a.nui.ConnRepo.GetById(param(c, "id"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 404)
 	}
@@ -21,10 +21,10 @@ func (a *App) HandleIndexSubscriptions(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleUpdateSubscriptions(c *fiber.Ctx) error {
-	if c.Params("id") == "" {
+	if param(c, "id") == "" {
 		return c.Status(422).JSON("id is required")
 	}
-	conn, err := a.nui.ConnRepo.GetById(c.Params("id"))
+	conn, err := a.nui.ConnRepo.GetById(param(c, "id"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 404)
 	}
@@ -42,10 +42,10 @@ func (a *App) HandleUpdateSubscriptions(c *fiber.Ctx) error {
 }
 
 func (a *App) HandlePublish(c *fiber.Ctx) error {
-	if c.Params("id") == "" {
+	if param(c, "id") == "" {
 		return c.Status(422).JSON("id is required")
 	}
-	conn, err := a.nui.ConnPool.Get(c.Params("id"))
+	conn, err := a.nui.ConnPool.Get(param(c, "id"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 404)
 	}

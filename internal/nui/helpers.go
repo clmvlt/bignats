@@ -2,15 +2,15 @@ package nui
 
 import (
 	"errors"
-
 	"net/http"
+	"net/url"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
 func (a *App) jsOrFail(c *fiber.Ctx) (jetstream.JetStream, bool, error) {
-	conn, err := a.nui.ConnPool.Get(c.Params("connection_id"))
+	conn, err := a.nui.ConnPool.Get(param(c, "connection_id"))
 	if err != nil {
 		return nil, false, a.logAndFiberError(c, err, 422)
 	}
@@ -102,4 +102,14 @@ func (a *App) logAndFiberError(c *fiber.Ctx, err error, status int, args ...any)
 	}
 	a.l.Error(err.Error(), args...)
 	return c.Status(status).JSON(NewError(err.Error()))
+}
+
+// param reads a path parameter. It is decoded here, after routing, so that
+// a key or object name containing an escaped "/" stays a single parameter.
+func param(c *fiber.Ctx, name string) string {
+	raw := c.Params(name)
+	if decoded, err := url.PathUnescape(raw); err == nil {
+		return decoded
+	}
+	return raw
 }

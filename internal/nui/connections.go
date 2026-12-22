@@ -18,10 +18,10 @@ func (a *App) HandleIndexConnections(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleGetConnection(c *fiber.Ctx) error {
-	if c.Params("id") == "" {
+	if param(c, "id") == "" {
 		return c.Status(422).JSON("id is required")
 	}
-	conn, err := a.nui.ConnRepo.GetById(c.Params("id"))
+	conn, err := a.nui.ConnRepo.GetById(param(c, "id"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 404)
 	}
@@ -34,12 +34,12 @@ func (a *App) HandleSaveConnection(c *fiber.Ctx) error {
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
-	if c.Params("id") != "" {
-		connToUpdate, err := a.nui.ConnRepo.GetById(c.Params("id"))
+	if param(c, "id") != "" {
+		connToUpdate, err := a.nui.ConnRepo.GetById(param(c, "id"))
 		if err != nil {
 			return a.logAndFiberError(c, err, 404)
 		}
-		conn.Id = c.Params("id")
+		conn.Id = param(c, "id")
 		conn.Subscriptions = connToUpdate.Subscriptions
 	}
 	conn, err = a.nui.ConnRepo.Save(conn)
@@ -54,10 +54,10 @@ func (a *App) HandleSaveConnection(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleDeleteConnection(ctx *fiber.Ctx) error {
-	if ctx.Params("id") == "" {
+	if param(ctx, "id") == "" {
 		return ctx.Status(422).JSON("id is required")
 	}
-	err := a.nui.ConnRepo.Remove(ctx.Params("id"))
+	err := a.nui.ConnRepo.Remove(param(ctx, "id"))
 	if err != nil {
 		return ctx.Status(500).JSON(err.Error())
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -797,6 +798,46 @@ func (s *NuiTestSuite) TestObjRest() {
 	obj1.NotContainsKey("deleted")
 }
 
+func (s *NuiTestSuite) TestNamesWithSlash() {
+	e := s.e
+	conn := "/api/connection/" + s.defaultConn()
+	base := s.nuiHost()
+	e.POST(conn + "/kv").WithBytes([]byte(`{"bucket": "names"}`)).Expect().Status(http.StatusOK)
+	e.POST(conn + "/obj").WithBytes([]byte(`{"bucket": "names", "storage": "memory"}`)).Expect().Status(http.StatusOK)
+
+	key := base + conn + "/kv/names/key/a%2Fb=1"
+	object := base + conn + "/obj/names/object/dossier%2Fcent%20%25.txt"
+	send := func(method, url, body string) (int, string) {
+		req, err := http.NewRequest(method, url, strings.NewReader(body))
+		s.Require().NoError(err)
+		req.Header.Set("Content-Type", "application/json")
+		res, err := http.DefaultClient.Do(req)
+		s.Require().NoError(err)
+		defer res.Body.Close()
+		content, err := io.ReadAll(res.Body)
+		s.Require().NoError(err)
+		return res.StatusCode, string(content)
+	}
+
+	status, _ := send("POST", key, `{"payload": "aGk="}`)
+	s.Equal(http.StatusOK, status)
+	_, body := send("GET", key, "")
+	s.Contains(body, `"key":"a/b=1"`)
+	status, _ = send("DELETE", key, "")
+	s.Equal(http.StatusNoContent, status)
+
+	// httpexpect escapes the path again, so the upload is built by hand
+	form := "--b\r\nContent-Disposition: form-data; name=\"payload\"; filename=\"f\"\r\n\r\nviande\r\n--b--\r\n"
+	res, err := http.Post(object+"/content", "multipart/form-data; boundary=b", strings.NewReader(form))
+	s.Require().NoError(err)
+	res.Body.Close()
+	s.Equal(http.StatusOK, res.StatusCode)
+	_, body = send("GET", object, "")
+	s.Contains(body, `"name":"dossier/cent %.txt"`)
+	_, body = send("GET", object+"/content", "")
+	s.Equal("viande", body)
+}
+
 func (s *NuiTestSuite) TestObjEntriesRest() {
 	e := s.e
 	connId := s.defaultConn()
@@ -1077,8 +1118,8 @@ func (s *NuiTestSuite) TestPubSubWs() {
 	r.Value("subject").String().IsEqual("sub1")
 	r.Value("payload").String().IsEqual("aGk=")
 	r.Value("headers").Object().Value("key1").Array().IsEqual([]string{"val1", "val2"})
-	// received at is 0-value in core nats message
-	r.Value("received_at").IsEqual("0001-01-01T00:00:00Z")
+	// core NATS messages carry no date: the hub stamps them on arrival
+	r.Value("received_at").String().AsDateTime(time.RFC3339Nano).InRange(time.Now().Add(-time.Minute), time.Now())
 
 	ws2.WithReadTimeout(500 * time.Millisecond).Expect().Body().Contains("connected")
 	ws2.WithReadTimeout(500 * time.Millisecond).Expect().Body().Contains("aGk=")

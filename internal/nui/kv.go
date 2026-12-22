@@ -78,7 +78,7 @@ func (a *App) HandleIndexBuckets(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleShowBucket(c *fiber.Ctx) error {
-	kv, ok, err := a.bucketOrFail(c, c.Params("bucket"))
+	kv, ok, err := a.bucketOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
@@ -88,7 +88,7 @@ func (a *App) HandleShowBucket(c *fiber.Ctx) error {
 	}
 
 	// retrieve config from the related stream cause no direct api available for get bucket config
-	stream, ok, err := a.streamOrFail(c, KV_STREAM_PREFIX+c.Params("bucket"))
+	stream, ok, err := a.streamOrFail(c, KV_STREAM_PREFIX+param(c, "bucket"))
 	if !ok {
 		return err
 	}
@@ -146,7 +146,7 @@ func (a *App) HandleUpdateBucket(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	bucketName := c.Params("bucket")
+	bucketName := param(c, "bucket")
 	_, ok, err = a.bucketOrFail(c, bucketName)
 	if !ok {
 		return err
@@ -174,11 +174,11 @@ func (a *App) HandleDeleteBucket(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	_, ok, err = a.bucketOrFail(c, c.Params("bucket"))
+	_, ok, err = a.bucketOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
-	err = js.DeleteKeyValue(c.Context(), c.Params("bucket"))
+	err = js.DeleteKeyValue(c.Context(), param(c, "bucket"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 500)
 	}
@@ -186,7 +186,7 @@ func (a *App) HandleDeleteBucket(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleIndexKeys(c *fiber.Ctx) error {
-	kv, ok, err := a.bucketOrFail(c, c.Params("bucket"))
+	kv, ok, err := a.bucketOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
@@ -222,7 +222,7 @@ watch:
 }
 
 func (a *App) HandlePurgeDeletedKeys(c *fiber.Ctx) error {
-	kv, ok, err := a.bucketOrFail(c, c.Params("bucket"))
+	kv, ok, err := a.bucketOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
@@ -234,11 +234,11 @@ func (a *App) HandlePurgeDeletedKeys(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleShowKey(c *fiber.Ctx) error {
-	kv, ok, err := a.bucketOrFail(c, c.Params("bucket"))
+	kv, ok, err := a.bucketOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
-	key := c.Params("key")
+	key := param(c, "key")
 
 	history, err := kv.History(c.Context(), key)
 	if err != nil {
@@ -267,11 +267,11 @@ type PutRequest struct {
 }
 
 func (a *App) HandlePutKey(c *fiber.Ctx) error {
-	kv, ok, err := a.bucketOrFail(c, c.Params("bucket"))
+	kv, ok, err := a.bucketOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
-	key := c.Params("key")
+	key := param(c, "key")
 	if key == "" {
 		return c.Status(422).JSON("key is required")
 	}
@@ -307,11 +307,11 @@ func (a *App) HandlePutKey(c *fiber.Ctx) error {
 }
 
 func (a *App) HandleDeleteKey(c *fiber.Ctx) error {
-	kv, ok, err := a.bucketOrFail(c, c.Params("bucket"))
+	kv, ok, err := a.bucketOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
-	err = kv.Delete(c.Context(), c.Params("key"))
+	err = kv.Delete(c.Context(), param(c, "key"))
 	if err != nil {
 		if errors.Is(err, jetstream.ErrKeyNotFound) {
 			return a.logAndFiberError(c, err, 404)
@@ -322,11 +322,11 @@ func (a *App) HandleDeleteKey(c *fiber.Ctx) error {
 }
 
 func (a *App) HandlePurgeKey(c *fiber.Ctx) error {
-	kv, ok, err := a.bucketOrFail(c, c.Params("bucket"))
+	kv, ok, err := a.bucketOrFail(c, param(c, "bucket"))
 	if !ok {
 		return err
 	}
-	err = kv.Purge(c.Context(), c.Params("key"))
+	err = kv.Purge(c.Context(), param(c, "key"))
 	if err != nil {
 		if errors.Is(err, jetstream.ErrKeyNotFound) {
 			return a.logAndFiberError(c, err, 404)

@@ -1,9 +1,15 @@
 import { QueryCache, QueryClient, useMutation } from '@tanstack/react-query'
 import { toast } from '@/ui/toast'
+import { t } from '@/i18n/fr'
 import { ApiError } from './http'
 import { log } from './log'
 
-export const messageOf = (e: unknown) => e instanceof Error ? e.message : String(e)
+/** Texte lisible d'une erreur ; les messages de NATS restent tels quels, sauf ceux d'une coupure. */
+export function messageOf(e: unknown): string {
+	const message = e instanceof Error ? e.message : String(e)
+	if (/context deadline exceeded|nats: timeout|connection closed/i.test(message)) return t.common.noAnswer
+	return message === 'Failed to fetch' ? t.common.noBackend : message
+}
 
 export const queryClient = new QueryClient({
 	queryCache: new QueryCache({ onError: (e, q) => log('error', String(q.queryKey.slice(1).join(' › ')), messageOf(e)) }),

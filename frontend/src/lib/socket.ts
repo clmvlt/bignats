@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { Message } from '@/api/types'
 import { API_ROOT } from './http'
 import { log } from './log'
+import { queryClient } from './query'
 
 export type Status = 'connecting' | 'connected' | 'disconnected'
 export interface LiveMessage extends Message { id: number }
@@ -73,9 +74,14 @@ class Link {
 
 	private receive({ type, payload }: { type: string, payload: any }) {
 		switch (type) {
-			case 'connection_status':
-				patch(this.id, { status: payload.status === 'connected' ? 'connected' : 'disconnected', error: payload.error || undefined })
+			case 'connection_status': {
+				const wasDown = useSessions.getState()[this.id]?.status === 'disconnected'
+				const connected = payload.status === 'connected'
+				patch(this.id, { status: connected ? 'connected' : 'disconnected', error: payload.error || undefined })
+				// les écrans restés en erreur pendant la coupure se rechargent seuls
+				if (wasDown && connected) void queryClient.invalidateQueries({ queryKey: [this.id] })
 				break
+			}
 			case 'nats_msg':
 				if (useSessions.getState()[this.id]?.paused) return
 				this.pending.push({ ...payload, payload: atob(payload.payload ?? ''), id: nextMessage++ })

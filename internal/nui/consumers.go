@@ -19,7 +19,7 @@ func (a *App) HandleIndexStreamConsumers(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return c.Status(422).JSON("stream_name is required")
 	}
@@ -52,11 +52,11 @@ func (a *App) handleShowStreamConsumer(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return c.Status(422).JSON("stream_name is required")
 	}
-	consumer, err := getConsumer(c.Context(), js, streamName, c.Params("consumer_name"))
+	consumer, err := getConsumer(c.Context(), js, streamName, param(c, "consumer_name"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
@@ -72,7 +72,7 @@ func (a *App) handleCreateStreamConsumer(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return c.Status(422).JSON("stream_name is required")
 	}
@@ -100,7 +100,7 @@ func (a *App) handleUpdateStreamConsumer(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return c.Status(422).JSON("stream_name is required")
 	}
@@ -108,7 +108,7 @@ func (a *App) handleUpdateStreamConsumer(c *fiber.Ctx) error {
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
-	consumer, err := getConsumer(c.Context(), js, streamName, c.Params("consumer_name"))
+	consumer, err := getConsumer(c.Context(), js, streamName, param(c, "consumer_name"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
@@ -133,7 +133,7 @@ func (a *App) handleDeleteStreamConsumer(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return c.Status(422).JSON("stream_name is required")
 	}
@@ -141,11 +141,11 @@ func (a *App) handleDeleteStreamConsumer(c *fiber.Ctx) error {
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
-	_, err = getConsumer(c.Context(), js, streamName, c.Params("consumer_name"))
+	_, err = getConsumer(c.Context(), js, streamName, param(c, "consumer_name"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
-	err = stream.DeleteConsumer(c.Context(), c.Params("consumer_name"))
+	err = stream.DeleteConsumer(c.Context(), param(c, "consumer_name"))
 	if err != nil {
 		return a.logAndFiberError(c, err, 500)
 	}
@@ -158,11 +158,11 @@ func (a *App) handlePauseAndResumeConsumer(c *fiber.Ctx) error {
 	if !ok {
 		return err
 	}
-	streamName := c.Params("stream_name")
+	streamName := param(c, "stream_name")
 	if streamName == "" {
 		return a.logAndFiberError(c, errors.New("stream_name is required"), 422)
 	}
-	consumerName := c.Params("consumer_name")
+	consumerName := param(c, "consumer_name")
 	if consumerName == "" {
 		return a.logAndFiberError(c, errors.New("consumer_name is required"), 422)
 	}

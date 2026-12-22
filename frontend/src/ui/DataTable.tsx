@@ -1,8 +1,9 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso'
 import { t } from '@/i18n/fr'
 import { css, cx, Empty } from '.'
+import { fitColumns, minRowWidth } from './columns'
 
 export interface Column<T> {
 	id: string
@@ -34,20 +35,33 @@ interface Props<T> {
 const parts = { Footer: ({ context }: { context?: ReactNode }) => <>{context}</> }
 
 /** Liste virtualisée, pilotable au clavier, utilisée par tous les écrans. */
-export function DataTable<T>({ label, columns, rows, rowKey, activeKey, onActivate, checked, onChecked, onDelete, onEnd, footer, empty }: Props<T>) {
+export function DataTable<T>({ label, columns: allColumns, rows, rowKey, activeKey, onActivate, checked, onChecked, onDelete, onEnd, footer, empty }: Props<T>) {
 	const list = useRef<VirtuosoHandle>(null)
+	const box = useRef<HTMLDivElement>(null)
+	const [width, setWidth] = useState(Infinity)
 	const anchor = useRef<string | null>(null)
 	const [sort, setSort] = useState<{ id: string, desc: boolean } | null>(null)
 
+	useLayoutEffect(() => {
+		// une largeur nulle signale un onglet masqué : on garde la dernière mesure
+		const observer = new ResizeObserver(([entry]) => { if (entry.contentRect.width) setWidth(entry.contentRect.width) })
+		if (box.current) observer.observe(box.current)
+		return () => observer.disconnect()
+	}, [])
+
+	const extra = onChecked ? 72 : 40
+	const columns = fitColumns(allColumns, width, extra)
+	const minWidth = minRowWidth(columns, extra)
+
 	const sorted = useMemo(() => {
-		const by = sort && columns.find(c => c.id === sort.id)?.sort
+		const by = sort && allColumns.find(c => c.id === sort.id)?.sort
 		if (!by) return rows
 		const sign = sort.desc ? -1 : 1
 		return [...rows].sort((a, b) => {
 			const x = by(a), y = by(b)
 			return sign * (typeof x === 'string' ? x.localeCompare(String(y), 'fr', { numeric: true }) : x - Number(y))
 		})
-	}, [rows, sort, columns])
+	}, [rows, sort, allColumns])
 
 	const template = (onChecked ? '20px ' : '') + columns.map(c => c.width).join(' ')
 	const allChecked = !!checked && rows.length > 0 && rows.every(r => checked.has(rowKey(r)))
@@ -75,11 +89,12 @@ export function DataTable<T>({ label, columns, rows, rowKey, activeKey, onActiva
 
 	const onKeyDown = (e: KeyboardEvent) => {
 		// les champs et boutons de la ligne gardent leur propre clavier
-		if (e.target !== e.currentTarget && !(e.target instanceof HTMLInputElement && e.target.type === 'checkbox')) return
+		const control = (e.target as Element).closest('button, input, select, textarea, a')
+		if (control && !control.matches('[type=checkbox]')) return
 		if (e.key === 'ArrowDown') move(1)
 		else if (e.key === 'ArrowUp') move(-1)
 		else if (e.key === 'a' && (e.ctrlKey || e.metaKey) && onChecked) checkAll()
-		else if (e.key === ' ' && e.target === e.currentTarget && activeKey && onChecked) toggle(activeKey, false)
+		else if (e.key === ' ' && !control && activeKey && onChecked) toggle(activeKey, false)
 		else if (e.key === 'Delete' && onDelete) {
 			const keys = checked?.size ? [...checked] : activeKey ? [activeKey] : []
 			if (keys.length) onDelete(keys)
@@ -103,31 +118,33 @@ export function DataTable<T>({ label, columns, rows, rowKey, activeKey, onActiva
 	)
 
 	return (
-		<div className={css.table} role="grid" aria-label={label} aria-rowcount={rows.length} tabIndex={0} onKeyDown={onKeyDown}>
-			{header}
-			{rows.length === 0 ? empty ?? <Empty /> : (
-				<Virtuoso
-					ref={list}
-					className={css.rows}
-					data={sorted}
-					endReached={onEnd}
-					computeItemKey={(_, row) => rowKey(row)}
-					context={footer}
-					components={parts}
-					itemContent={(_, row) => {
-						const key = rowKey(row)
-						return (
-							<div role="row" aria-selected={key === activeKey} style={{ gridTemplateColumns: template }}
-								className={cx(css.row, onActivate && css.rowClickable, key === activeKey && css.rowActive)}
-								onClick={() => onActivate?.(row)}>
-								{onChecked && <input type="checkbox" className={css.check} checked={checked?.has(key) ?? false} aria-label={t.common.select(key)}
-									onChange={() => undefined} onClick={(e: MouseEvent) => { e.stopPropagation(); toggle(key, e.shiftKey) }} />}
-								{columns.map(c => <div key={c.id} role="gridcell" className={cx(c.right && css.right)}>{c.render(row)}</div>)}
-							</div>
-						)
-					}}
-				/>
-			)}
+		<div ref={box} className={css.table} role="grid" aria-label={label} aria-rowcount={rows.length} tabIndex={0} onKeyDown={onKeyDown}>
+			<div className={css.tableBody} style={{ minWidth }}>
+				{header}
+				{rows.length === 0 ? empty ?? <Empty /> : (
+					<Virtuoso
+						ref={list}
+						className={css.rows}
+						data={sorted}
+						endReached={onEnd}
+						computeItemKey={(_, row) => rowKey(row)}
+						context={footer}
+						components={parts}
+						itemContent={(_, row) => {
+							const key = rowKey(row)
+							return (
+								<div role="row" aria-selected={key === activeKey} style={{ gridTemplateColumns: template }}
+									className={cx(css.row, onActivate && css.rowClickable, key === activeKey && css.rowActive)}
+									onClick={() => onActivate?.(row)}>
+									{onChecked && <input type="checkbox" className={css.check} checked={checked?.has(key) ?? false} aria-label={t.common.select(key)}
+										onChange={() => undefined} onClick={(e: MouseEvent) => { e.stopPropagation(); toggle(key, e.shiftKey) }} />}
+									{columns.map(c => <div key={c.id} role="gridcell" className={cx(c.right && css.right)}>{c.render(row)}</div>)}
+								</div>
+							)
+						}}
+					/>
+				)}
+			</div>
 		</div>
 	)
 }

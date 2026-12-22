@@ -37,7 +37,8 @@
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
 .tooltip { max-width: 280px; padding: 5px 9px; border-radius: 5px; background: #231f20; color: #fff; font-size: 12px; z-index: var(--z-tooltip); }
 
-.toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; width: 340px; z-index: var(--z-toast); }
+/* à gauche : les boutons d'action des panneaux sont à droite */
+.toasts { position: fixed; left: calc(var(--side-width) + 16px); bottom: 16px; display: flex; flex-direction: column; gap: 8px; width: 340px; z-index: var(--z-toast); }
 .toast { display: flex; gap: 10px; padding: 11px 12px; border: 1px solid var(--border); border-left: 4px solid var(--ok); border-radius: var(--radius); background: var(--bg); box-shadow: var(--shadow); }
 .toast[data-level='error'] { border-left-color: var(--red); }
 .toast > svg { flex-shrink: 0; margin-top: 1px; }
@@ -76,9 +77,10 @@
 .panelHead { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--bg-soft); }
 .panelHead h2 { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panelBody { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 14px; }
-.panelFoot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+.panelFoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
 
-.table { flex: 1; min-height: 0; display: flex; flex-direction: column; outline: none; }
+.table { flex: 1; min-height: 0; overflow: auto hidden; outline: none; }
+.tableBody { height: 100%; display: flex; flex-direction: column; }
 .table:focus-visible .rowActive { outline: 2px solid var(--red); outline-offset: -2px; }
 .row { display: grid; align-items: center; column-gap: 12px; padding: 0 16px; min-height: 36px; border-bottom: 1px solid var(--border); cursor: default; }
 .row > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

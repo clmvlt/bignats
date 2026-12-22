@@ -29,7 +29,7 @@ func (a *App) HandleIndexCddlSchemas(c *fiber.Ctx) error {
 
 // HandleGetCddlSchema returns a specific CDDL schema
 func (a *App) HandleGetCddlSchema(c *fiber.Ctx) error {
-	id := c.Params("id")
+	id := param(c, "id")
 	if id == "" {
 		return c.Status(400).JSON(fiber.Map{"error": "schema ID is required"})
 	}
@@ -46,7 +46,7 @@ func (a *App) HandleGetCddlSchema(c *fiber.Ctx) error {
 
 // HandleServeCddlContent serves the raw CDDL schema content
 func (a *App) HandleServeCddlContent(c *fiber.Ctx) error {
-	id := c.Params("id")
+	id := param(c, "id")
 	if id == "" {
 		return c.Status(400).JSON(fiber.Map{"error": "schema ID is required"})
 	}
@@ -87,7 +87,7 @@ func (a *App) HandleIndexProtoSchemas(c *fiber.Ctx) error {
 
 // HandleGetProtoSchema returns a specific protobuf schema
 func (a *App) HandleGetProtoSchema(c *fiber.Ctx) error {
-	id := c.Params("id")
+	id := param(c, "id")
 	if id == "" {
 		return c.Status(400).JSON(fiber.Map{"error": "schema ID is required"})
 	}
@@ -102,7 +102,7 @@ func (a *App) HandleGetProtoSchema(c *fiber.Ctx) error {
 
 // HandleServeProtoContent serves the raw protobuf schema content
 func (a *App) HandleServeProtoContent(c *fiber.Ctx) error {
-	id := c.Params("id")
+	id := param(c, "id")
 	if id == "" {
 		return c.Status(400).JSON(fiber.Map{"error": "schema ID is required"})
 	}

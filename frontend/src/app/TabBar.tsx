@@ -10,12 +10,12 @@ import { activateTab, closeTab, useTabs, type Tab } from './tabs'
 export function TabBar({ connections }: { connections: Connection[] }) {
 	const { tabs, active } = useTabs()
 	const current = useRef<HTMLDivElement>(null)
-	useEffect(() => { void current.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [active, tabs.length])
+	useEffect(() => { void current.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [active, tabs.length, connections])
 	if (tabs.length === 0) return null
 
 	const connectionOf = (tab: Tab) => connections.find(c => c.id === tab.conn)?.name
 	return (
-		<div className={css.tabbar} aria-label={t.app.openTabs} role="group">
+		<div className={css.tabbar} aria-label={t.app.openTabs} role="group" onWheel={e => { e.currentTarget.scrollLeft += e.deltaY }}>
 			{tabs.map(tab => {
 				const { icon: Icon, label } = KINDS[tab.kind]
 				const title = tab.name ?? label

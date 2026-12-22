@@ -5,6 +5,7 @@ export const t = {
 	common: {
 		copy: 'Copier', copied: 'Copié', copyFailed: 'Copie impossible',
 		search: 'Rechercher…', loading: 'On passe en cuisine…', empty: "Rien sur l'étal", noMatch: 'Aucun résultat pour cette recherche.',
+		noAnswer: "Le serveur NATS ne répond pas. Vérifiez qu'il est démarré.", noBackend: "Le service local de Bignats ne répond pas. Relancez l'application.",
 		loadFailed: 'Chargement impossible', retry: 'Réessayer', refresh: 'Actualiser', resize: 'Redimensionner les panneaux',
 		close: 'Fermer', cancel: 'Annuler', save: 'Enregistrer', create: 'Créer', reset: 'Annuler les modifications', edit: 'Modifier', open: 'Ouvrir',
 		selectAll: 'Tout sélectionner', select: (key: string) => `Sélectionner ${key}`,
@@ -106,7 +107,7 @@ export const t = {
 	messages: {
 		seq: 'Séquence', subject: 'Subject', received: 'Reçu le', headers: 'En-têtes', noHeaders: 'Aucun en-tête.', format: 'Format', detail: (seq: number) => `Message n° ${seq}`,
 		filterSubjects: 'Filtrer par subject : orders.>, …', from: 'À partir de', fromLast: 'Les plus récents', fromSeq: "À partir d'une séquence", fromDate: "À partir d'une date",
-		empty: 'Aucun message ne correspond.', end: (n: string) => `${n} messages affichés, fin du stream.`, loadingMore: 'Chargement de la suite…',
+		empty: 'Aucun message à afficher.', end: (n: string) => `${n} messages affichés, fin du stream.`, loadingMore: 'Chargement de la suite…',
 		remove: 'Supprimer le message', removeMany: (n: number) => `Supprimer ${n} message${s(n)}`, removeButton: (n: number) => n > 1 ? `Supprimer (${n})` : 'Supprimer',
 		removeBody: (n: number, stream: string) => n > 1 ? `Ces ${n} messages seront définitivement supprimés du stream « ${stream} ».` : `Ce message sera définitivement supprimé du stream « ${stream} ».`,
 		removeDenied: 'Ce stream interdit la suppression de messages (deny_delete).', sealed: 'Ce stream est scellé : son contenu ne peut plus changer.',

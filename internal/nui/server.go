@@ -32,8 +32,7 @@ func NewServer(host, port string, nui *Nui, l logging.Slogger, isDesktop bool) *
 	app := &App{
 		App: fiber.New(
 			fiber.Config{
-				UnescapePath: true,
-				BodyLimit:    maxUploadBytes,
+				BodyLimit: maxUploadBytes,
 			}),
 		Host: host,
 		Port: port,
