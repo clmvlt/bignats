@@ -1,8 +1,8 @@
 package clicontext
 
 import (
-	"github.com/nats-nui/nui/pkg/clicontext"
-	"github.com/nats-nui/nui/pkg/logging"
+	"github.com/clmvlt/bignats/pkg/clicontext"
+	"github.com/clmvlt/bignats/pkg/logging"
 	"github.com/stretchr/testify/assert"
 	"os"
 	"testing"

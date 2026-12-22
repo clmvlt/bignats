@@ -3,6 +3,7 @@ package testserver
 import (
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/nats-io/nats-server/v2/server"
@@ -21,6 +22,7 @@ func Build(opts ...Option) *TestServer {
 	ts := &TestServer{}
 	ts.Options = &server.Options{
 		Host:               "127.0.0.1",
+		Port:               server.RANDOM_PORT,
 		JetStream:          true,
 		NoLog:              false,
 		NoSigs:             false,
@@ -93,8 +95,15 @@ func WithTLS(certFile, keyFile, caFile string, handshakeFirst bool) Option {
 type TearDownFunc func()
 
 func (ts *TestServer) Run() (*server.Server, TearDownFunc, error) {
+	// a store of its own: servers sharing one step on each other
+	storeDir, err := os.MkdirTemp("", "bignats-nats-")
+	if err != nil {
+		return nil, nil, err
+	}
+	ts.Options.StoreDir = storeDir
 	natsServer, err := server.NewServer(ts.Options)
 	if err != nil {
+		_ = os.RemoveAll(storeDir)
 		return nil, nil, err
 	}
 
@@ -111,6 +120,7 @@ func (ts *TestServer) Run() (*server.Server, TearDownFunc, error) {
 				ts.tearDown = func() {
 					natsServer.Shutdown()
 					natsServer.WaitForShutdown()
+					_ = os.RemoveAll(storeDir)
 				}
 				return natsServer, ts.tearDown, nil
 			}
@@ -120,13 +130,16 @@ func (ts *TestServer) Run() (*server.Server, TearDownFunc, error) {
 
 func (ts *TestServer) enableJetstreamOnAccounts(natsServer *server.Server) {
 	for _, a := range ts.Options.Accounts {
+		if a.Name == ts.Options.SystemAccount {
+			continue // the server refuses JetStream on the system account
+		}
 		acc, err := natsServer.LookupAccount(a.Name)
 		if err != nil {
-			fmt.Errorf("failed to lookup account %s: %v", a.Name, err)
+			panic(fmt.Sprintf("failed to lookup account %s: %v", a.Name, err))
 		}
 		err = acc.EnableJetStream(nil, nil)
 		if err != nil {
-			fmt.Errorf("failed to enable JetStream for account %s: %v", a.Name, err)
+			panic(fmt.Sprintf("failed to enable JetStream for account %s: %v", a.Name, err))
 		}
 	}
 }

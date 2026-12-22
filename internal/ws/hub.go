@@ -5,12 +5,12 @@ import (
 	"errors"
 	"sync"
 
+	natsConn "github.com/clmvlt/bignats/internal/connection"
+	"github.com/clmvlt/bignats/internal/metrics"
+	"github.com/clmvlt/bignats/pkg/channels"
+	"github.com/clmvlt/bignats/pkg/logging"
 	"github.com/mitchellh/mapstructure"
 	"github.com/nats-io/nats.go"
-	natsConn "github.com/nats-nui/nui/internal/connection"
-	"github.com/nats-nui/nui/internal/metrics"
-	"github.com/nats-nui/nui/pkg/channels"
-	"github.com/nats-nui/nui/pkg/logging"
 )
 
 type Pool[S Subscription, T Conn[S]] interface {

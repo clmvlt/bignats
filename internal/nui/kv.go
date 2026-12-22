@@ -67,12 +67,12 @@ func (a *App) HandleIndexBuckets(c *fiber.Ctx) error {
 		return err
 	}
 	kvLister := js.KeyValueStores(c.Context())
-	var statuses []BucketState
+	statuses := make([]BucketState, 0)
 	for status := range kvLister.Status() {
-		if kvLister.Error() != nil {
-			return a.logAndFiberError(c, err, 500)
-		}
 		statuses = append(statuses, NewBucketState(status, nil))
+	}
+	if err := kvLister.Error(); err != nil {
+		return a.logAndFiberError(c, err, 500)
 	}
 	return c.JSON(statuses)
 }
@@ -116,6 +116,7 @@ func parseStreamConfigToKeyValueConfig(scfg jetstream.StreamConfig) jetstream.Ke
 		Mirror:       scfg.Mirror,
 		Sources:      scfg.Sources,
 		Compression:  scfg.Compression != jetstream.NoCompression,
+		Metadata:     scfg.Metadata,
 	}
 }
 
@@ -189,6 +190,9 @@ func (a *App) HandleIndexKeys(c *fiber.Ctx) error {
 		return err
 	}
 	watcher, err := kv.WatchAll(c.Context(), jetstream.MetaOnly())
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
 
 	keysData := make([]KevValueEntry, 0)
 
@@ -213,9 +217,6 @@ watch:
 		}
 	}
 	_ = watcher.Stop()
-	if err != nil {
-		return a.logAndFiberError(c, err, 500)
-	}
 	return c.JSON(keysData)
 }
 

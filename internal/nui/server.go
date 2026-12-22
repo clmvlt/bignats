@@ -3,30 +3,39 @@ package nui
 import (
 	"context"
 	"log/slog"
+	"net"
+	"net/url"
+	"strings"
 
+	"github.com/clmvlt/bignats/pkg/logging"
 	"github.com/gofiber/contrib/websocket"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/compress"
 	"github.com/gofiber/fiber/v2/middleware/cors"
-	"github.com/nats-nui/nui/pkg/logging"
 	slogfiber "github.com/samber/slog-fiber"
 )
+
+// maxUploadBytes bounds a request body, and so the size of an uploaded object.
+const maxUploadBytes = 512 * 1024 * 1024
 
 type App struct {
 	*fiber.App
 	l    logging.Slogger
+	Host string
 	Port string
 	nui  *Nui
 	ctx  context.Context
 }
 
-func NewServer(port string, nui *Nui, l logging.Slogger, isDesktop bool) *App {
+func NewServer(host, port string, nui *Nui, l logging.Slogger, isDesktop bool) *App {
 
 	app := &App{
 		App: fiber.New(
 			fiber.Config{
 				UnescapePath: true,
+				BodyLimit:    maxUploadBytes,
 			}),
+		Host: host,
 		Port: port,
 		nui:  nui,
 		l:    l,
@@ -39,19 +48,60 @@ func NewServer(port string, nui *Nui, l logging.Slogger, isDesktop bool) *App {
 		Level: compress.LevelDefault,
 	}))
 
-	// wails in linux / mac desktop app is using wails://wails, http://wails.localhost, http://wails.:34115 as origins
-	// that are not supported by fiber anymore, so * wildcard is required to make call to server on 31311
-	// in web app, http://localhost:5273 is needed for vite dev server
-	allowedOrigins := "http://localhost:31311, http://localhost:5173"
-	if isDesktop {
-		allowedOrigins = "*"
-	}
+	// CORS only hides responses: a foreign page could still send requests, and
+	// websockets ignore it altogether. Foreign origins are refused up front.
+	app.Use(func(c *fiber.Ctx) error {
+		if isLoopback(host) && !isLoopback(hostname(c.Get(fiber.HeaderHost))) {
+			// a foreign domain resolving to this machine (DNS rebinding)
+			return c.Status(fiber.StatusForbidden).JSON(NewError("host not allowed"))
+		}
+		if !originAllowed(c.Get(fiber.HeaderOrigin), c.Get(fiber.HeaderHost), isDesktop) {
+			return c.Status(fiber.StatusForbidden).JSON(NewError("origin not allowed"))
+		}
+		return c.Next()
+	})
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: allowedOrigins,
-		AllowHeaders: "Origin, Content-Type, Accept",
+		// the origin has already been checked by the middleware above
+		AllowOriginsFunc: func(string) bool { return true },
+		AllowHeaders:     "Origin, Content-Type, Accept",
 	}))
 	app.registerHandlers()
 	return app
+}
+
+func hostname(hostport string) string {
+	if host, _, err := net.SplitHostPort(hostport); err == nil {
+		return host
+	}
+	return strings.Trim(hostport, "[]")
+}
+
+func isLoopback(host string) bool {
+	ip := net.ParseIP(host)
+	return host == "localhost" || (ip != nil && ip.IsLoopback())
+}
+
+// originAllowed tells whether a browser page may talk to the API.
+// Requests without an Origin header do not come from a foreign page.
+func originAllowed(origin, host string, isDesktop bool) bool {
+	if origin == "" {
+		return true
+	}
+	u, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+	if u.Host != "" && u.Host == host {
+		return true
+	}
+	switch u.Hostname() {
+	case "wails", "wails.localhost":
+		return isDesktop
+	case "localhost", "127.0.0.1":
+		// vite dev server, and the wails dev server proxying it
+		return u.Port() == "5173" || (isDesktop && u.Port() == "34115")
+	}
+	return false
 }
 
 func (a *App) registerHandlers() {
@@ -90,6 +140,7 @@ func (a *App) registerHandlers() {
 
 	a.Get("/api/connection/:connection_id/stream/:stream_name/messages", a.HandleIndexStreamMessages)
 	a.Delete("/api/connection/:connection_id/stream/:stream_name/messages/:seq", a.HandleDeleteStreamMessage)
+	a.Post("/api/connection/:connection_id/stream/:stream_name/messages/delete", a.HandleDeleteStreamMessages)
 
 	a.Get("/api/connection/:connection_id/kv", a.HandleIndexBuckets)
 	a.Get("/api/connection/:connection_id/kv/:bucket", a.HandleShowBucket)
@@ -136,7 +187,7 @@ func (a *App) registerHandlers() {
 	a.Get("/ws/sub", websocket.New(a.HandleWsSub))
 
 	a.Static("/", "./frontend/dist")
-	a.Static("/*", "./frontend/dist/index,html")
+	a.Static("/*", "./frontend/dist/index.html")
 
 }
 
@@ -148,7 +199,7 @@ func (a *App) Start(ctx context.Context) error {
 			_ = a.Shutdown()
 		}
 	}()
-	return a.Listen(":" + a.Port)
+	return a.Listen(net.JoinHostPort(a.Host, a.Port))
 }
 
 func (a *App) handleHealth(c *fiber.Ctx) error {

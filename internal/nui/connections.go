@@ -1,8 +1,8 @@
 package nui
 
 import (
+	"github.com/clmvlt/bignats/internal/connection"
 	"github.com/gofiber/fiber/v2"
-	"github.com/nats-nui/nui/internal/connection"
 )
 
 func (a *App) HandleIndexConnections(c *fiber.Ctx) error {

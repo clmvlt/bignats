@@ -2,17 +2,17 @@ package tests
 
 import (
 	"context"
-	"math/rand"
+	"net"
 	"net/http"
 	"strconv"
 
+	"github.com/clmvlt/bignats/internal/nui"
+	"github.com/clmvlt/bignats/pkg/logging"
+	"github.com/clmvlt/bignats/pkg/testserver"
 	"github.com/gavv/httpexpect/v2"
 	"github.com/nats-io/nats-server/v2/server"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
-	"github.com/nats-nui/nui/internal/nui"
-	"github.com/nats-nui/nui/pkg/logging"
-	"github.com/nats-nui/nui/pkg/testserver"
 	"github.com/stretchr/testify/suite"
 )
 
@@ -36,11 +36,18 @@ func (s *NuiTestSuite) SetupSuite() {
 
 func (s *NuiTestSuite) SetupTest() {
 	s.ctx = context.Background()
-	s.nuiServerPort = strconv.Itoa(rand.Intn(1000) + 3000)
+	s.nuiServerPort = s.freePort()
 	s.e = s.newE()
 	s.startNatsServer()
 	s.startNuiServer()
 	s.connectNatsClient()
+}
+
+func (s *NuiTestSuite) freePort() string {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	s.Require().NoError(err)
+	defer l.Close()
+	return strconv.Itoa(l.Addr().(*net.TCPAddr).Port)
 }
 
 func (s *NuiTestSuite) connectNatsClient() {
@@ -63,7 +70,7 @@ func (s *NuiTestSuite) startNuiServer(opts ...nui.Option) {
 	s.stopNuiServer()
 	mockedLogger := &logging.NullLogger{}
 	s.NuiService = s.newNui(opts...)
-	s.NuiServer = nui.NewServer(s.nuiServerPort, s.NuiService, mockedLogger, false)
+	s.NuiServer = nui.NewServer("127.0.0.1", s.nuiServerPort, s.NuiService, mockedLogger, false)
 	ctx, cancel := context.WithCancel(context.Background())
 	s.NuiServerCancelFunc = cancel
 	go func() {
@@ -105,7 +112,6 @@ func (s *NuiTestSuite) stopNatsServer() {
 func (s *NuiTestSuite) startNatsServer(opts ...testserver.Option) {
 	s.stopNatsServer()
 	base := []testserver.Option{
-		testserver.WithPort(8080),
 		testserver.WithDefaultAccount(),
 		testserver.WithSysAccount("sys"),
 	}
@@ -114,6 +120,7 @@ func (s *NuiTestSuite) startNatsServer(opts ...testserver.Option) {
 	natsServer, _, err := s.testServer.Run()
 	s.NoError(err)
 	s.NatsServer = natsServer
+	s.natsServerOpts.Port = natsServer.Addr().(*net.TCPAddr).Port
 }
 
 func (s *NuiTestSuite) newExpect(baseURL string) *httpexpect.Expect {
@@ -140,5 +147,5 @@ func (s *NuiTestSuite) ws(path, query string) *httpexpect.Websocket {
 }
 
 func (s *NuiTestSuite) nuiHost() string {
-	return "http://localhost:" + s.nuiServerPort
+	return "http://127.0.0.1:" + s.nuiServerPort
 }

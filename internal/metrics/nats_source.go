@@ -3,9 +3,9 @@ package metrics
 import (
 	"context"
 	"encoding/json"
+	"github.com/clmvlt/bignats/internal/connection"
 	"github.com/google/uuid"
 	"github.com/nats-io/nats.go"
-	"github.com/nats-nui/nui/internal/connection"
 	"github.com/synadia-io/orbit.go/natssysclient"
 	"time"
 )

@@ -4,9 +4,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/clmvlt/bignats/internal/schemas/cddlschema"
+	"github.com/clmvlt/bignats/internal/schemas/protoschema"
 	"github.com/gofiber/fiber/v2"
-	"github.com/nats-nui/nui/internal/schemas/cddlschema"
-	"github.com/nats-nui/nui/internal/schemas/protoschema"
 )
 
 // HandleIndexCddlSchemas returns all CDDL schemas

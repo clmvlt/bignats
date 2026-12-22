@@ -3,7 +3,7 @@ package metrics
 import (
 	"context"
 	"errors"
-	"github.com/nats-nui/nui/internal/connection"
+	"github.com/clmvlt/bignats/internal/connection"
 	"time"
 )
 

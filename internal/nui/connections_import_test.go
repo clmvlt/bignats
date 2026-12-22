@@ -1,11 +1,11 @@
 package nui
 
 import (
-	"github.com/nats-nui/nui/internal/connection"
+	"github.com/clmvlt/bignats/internal/connection"
 	"github.com/stretchr/testify/assert"
 	"testing"
 
-	"github.com/nats-nui/nui/pkg/clicontext"
+	"github.com/clmvlt/bignats/pkg/clicontext"
 )
 
 func TestParseFromCliContext(t *testing.T) {

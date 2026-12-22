@@ -2,10 +2,10 @@ package ws
 
 import (
 	"context"
+	"github.com/clmvlt/bignats/internal/connection"
+	"github.com/clmvlt/bignats/internal/metrics"
+	"github.com/clmvlt/bignats/pkg/logging"
 	"github.com/nats-io/nats.go"
-	"github.com/nats-nui/nui/internal/connection"
-	"github.com/nats-nui/nui/internal/metrics"
-	"github.com/nats-nui/nui/pkg/logging"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"

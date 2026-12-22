@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	CONNECTION_NAME_NUI_PREFIX = "NUI-"
+	CONNECTION_NAME_PREFIX = "bignats-"
 )
 
 type NatsConn struct {
@@ -50,8 +50,8 @@ func (n *NatsConn) buildStatusHandlerWithErr(status string) nats.ConnErrHandler 
 func (n *NatsConn) buildStatusHandler(status string) nats.ConnHandler {
 	return func(conn *nats.Conn) {
 		var err error
-		if n.Conn.Status() != nats.CONNECTED {
-			err = n.Conn.LastError()
+		if conn.Status() != nats.CONNECTED {
+			err = conn.LastError()
 		}
 		n.handleEvent(status, err)
 	}

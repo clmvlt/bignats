@@ -31,7 +31,7 @@ var insecureTLSCerts = struct {
 // the string must contain a [%s] placeholder for the that will be replaced with nats test server url.
 func (s *NuiTestSuite) newConnection(jsonPayload string) string {
 	r := s.e.POST("/api/connection").
-		WithBytes([]byte(fmt.Sprintf(jsonPayload, "localhost:"+strconv.Itoa(s.natsServerOpts.Port)))).
+		WithBytes([]byte(fmt.Sprintf(jsonPayload, "127.0.0.1:"+strconv.Itoa(s.natsServerOpts.Port)))).
 		Expect()
 
 	r.Status(http.StatusOK)

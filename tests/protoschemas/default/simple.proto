@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package simple;
 
-option go_package = "github.com/nats-nui/nui/protoschema-schemas/gen/simple";
+option go_package = "github.com/clmvlt/bignats/protoschema-schemas/gen/simple";
 
 // A simple user message
 message User {

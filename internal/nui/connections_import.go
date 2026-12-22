@@ -2,9 +2,9 @@ package nui
 
 import (
 	"context"
+	"github.com/clmvlt/bignats/internal/connection"
+	"github.com/clmvlt/bignats/pkg/clicontext"
 	"github.com/gofiber/fiber/v2"
-	"github.com/nats-nui/nui/internal/connection"
-	"github.com/nats-nui/nui/pkg/clicontext"
 	"strings"
 	"time"
 )

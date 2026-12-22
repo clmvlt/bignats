@@ -5,19 +5,24 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/clmvlt/bignats/pkg/testserver"
 	"github.com/gavv/httpexpect/v2"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
-	"github.com/nats-nui/nui/pkg/testserver"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 )
 
 func (s *NuiTestSuite) TestConnectionsRest() {
 	e := s.e
+	// three spellings of the test server: unknown hosts would each cost a DNS timeout
+	port := strconv.Itoa(s.natsServerOpts.Port)
+	hosts := strings.NewReplacer("host1", "127.0.0.1:"+port, "host2", "localhost:"+port, "host3", "[::ffff:127.0.0.1]:"+port)
 
 	e.GET("/api/connection").
 		Expect().
@@ -29,7 +34,7 @@ func (s *NuiTestSuite) TestConnectionsRest() {
 	}`
 
 	e.POST("/api/connection").
-		WithBytes([]byte(newConn)).
+		WithBytes([]byte(hosts.Replace(newConn))).
 		Expect().
 		Status(http.StatusOK).
 		JSON().Object().ContainsKey("id")
@@ -39,8 +44,8 @@ func (s *NuiTestSuite) TestConnectionsRest() {
 		Status(http.StatusOK).JSON().Array()
 	a.Length().IsEqual(1)
 	a.Value(0).Object().Value("name").IsEqual("c1")
-	a.Value(0).Object().Value("hosts").Array().Value(0).String().IsEqual("host1")
-	a.Value(0).Object().Value("hosts").Array().Value(1).String().IsEqual("host2")
+	a.Value(0).Object().Value("hosts").Array().Value(0).String().IsEqual(hosts.Replace("host1"))
+	a.Value(0).Object().Value("hosts").Array().Value(1).String().IsEqual(hosts.Replace("host2"))
 
 	id := a.Value(0).Object().Value("id").String().Raw()
 
@@ -50,7 +55,7 @@ func (s *NuiTestSuite) TestConnectionsRest() {
 	}`
 
 	e.POST("/api/connection/" + id).
-		WithBytes([]byte(updatedConn)).
+		WithBytes([]byte(hosts.Replace(updatedConn))).
 		Expect().
 		Status(http.StatusOK)
 
@@ -59,7 +64,7 @@ func (s *NuiTestSuite) TestConnectionsRest() {
 		Status(http.StatusOK).JSON().Array()
 	a.Length().IsEqual(1)
 	a.Value(0).Object().Value("name").IsEqual("c1_updated")
-	a.Value(0).Object().Value("hosts").Array().Value(0).String().IsEqual("host2")
+	a.Value(0).Object().Value("hosts").Array().Value(0).String().IsEqual(hosts.Replace("host2"))
 
 	newConnTls := `{
 		"name": "c_tls",
@@ -70,7 +75,7 @@ func (s *NuiTestSuite) TestConnectionsRest() {
 	// mocked nats server not support tls so connection data is saved but
 	// connection test return a 500 error
 	e.POST("/api/connection").
-		WithBytes([]byte(newConnTls)).
+		WithBytes([]byte(hosts.Replace(newConnTls))).
 		Expect().
 		Status(http.StatusInternalServerError)
 
@@ -577,6 +582,56 @@ func (s *NuiTestSuite) TestStreamMessagesDelete() {
 
 }
 
+func (s *NuiTestSuite) TestStreamMessagesDeleteBatch() {
+	connId := s.defaultConn()
+	s.filledStream("stream1", "sub1")
+	url := "/api/connection/" + connId + "/stream/stream1/messages/delete"
+
+	// 99 does not exist: it is reported, and the others are still deleted
+	res := s.e.POST(url).WithBytes([]byte(`{"seqs": [2, 99, 4]}`)).
+		Expect().Status(http.StatusOK).JSON().Object()
+	res.Value("deleted").Array().IsEqual([]int{2, 4})
+	res.Value("failed").Array().Length().IsEqual(1)
+	res.Value("failed").Array().Value(0).Object().Value("seq").IsEqual(99)
+
+	seqs := messageSeqs(s.streamMessages(connId, "stream1", ""))
+	s.Len(seqs, 13)
+	s.NotContains(seqs, uint64(2))
+	s.NotContains(seqs, uint64(4))
+
+	s.e.POST(url).WithBytes([]byte(`{"seqs": []}`)).Expect().Status(422)
+}
+
+func (s *NuiTestSuite) TestStreamPurgeRefusesInvalidOptions() {
+	connId := s.defaultConn()
+	s.filledStream("stream1", "sub1")
+
+	for _, body := range []string{
+		`{"seq": 0}`, `{"seq": "5"}`, `{"seq": -1}`, `{"keep": 0}`, `{"keep": 1.5}`,
+		`{"subject": ""}`, `{"sequence": 5}`, `{"seq": 5, "keep": 5}`,
+	} {
+		s.e.POST("/api/connection/" + connId + "/stream/stream1/purge").
+			WithBytes([]byte(body)).Expect().Status(422)
+	}
+	s.streamMessages(connId, "stream1", "").Length().IsEqual(15)
+}
+
+func (s *NuiTestSuite) TestEmptyListingsAreArrays() {
+	connId := s.defaultConn()
+	s.e.GET("/api/connection/" + connId + "/obj").Expect().Status(200).JSON().Array().IsEmpty()
+	s.e.GET("/api/connection/" + connId + "/kv").Expect().Status(200).JSON().Array().IsEmpty()
+	s.emptyObjs("empty")
+	s.e.GET("/api/connection/" + connId + "/obj/empty/object").Expect().Status(200).JSON().Array().IsEmpty()
+}
+
+func (s *NuiTestSuite) TestForeignOriginIsRefused() {
+	s.e.GET("/api/connection").WithHeader("Origin", "https://evil.example").Expect().Status(403)
+	s.e.GET("/ws/sub").WithHeader("Origin", "https://evil.example").Expect().Status(403)
+	s.e.GET("/api/connection").WithHeader("Origin", "http://wails.localhost").Expect().Status(403)
+	s.e.GET("/api/connection").WithHost("evil.example").Expect().Status(403)
+	s.e.GET("/api/connection").WithHeader("Origin", s.nuiHost()).Expect().Status(200)
+}
+
 func (s *NuiTestSuite) TestKvRest() {
 	e := s.e
 	connId := s.defaultConn()
@@ -1066,6 +1121,7 @@ func (s *NuiTestSuite) TestHeadersOnSub() {
 }
 
 func (s *NuiTestSuite) TestConnectionEventsWs() {
+	port := s.natsServerOpts.Port
 	s.stopNatsServer()
 	time.Sleep(10 * time.Millisecond)
 	connId := s.defaultConn()
@@ -1077,7 +1133,7 @@ func (s *NuiTestSuite) TestConnectionEventsWs() {
 	// server is not started so ws receive the disconnected event
 	ws.WithReadTimeout(200 * time.Millisecond).Expect().Body().Contains("disconnected")
 
-	s.startNatsServer()
+	s.startNatsServer(testserver.WithPort(port))
 
 	// now connected event is fired
 	ws.WithReadTimeout(5000 * time.Millisecond).Expect().Body().Contains("connected")
@@ -1131,7 +1187,7 @@ func (s *NuiTestSuite) TestMetrics() {
 }
 
 // TestMetricsWithTLS verifies metrics nats_source works when the connection uses TLS
-// with handshake_first (regression for https://github.com/nats-nui/nui/issues/138).
+// with handshake_first (regression for https://github.com/clmvlt/bignats/issues/138).
 // Server TLS is enabled only in this test; client TLS is set on the connection entity
 // so the metrics admin connection must inherit tls_auth.
 func (s *NuiTestSuite) TestMetricsWithTLS() {

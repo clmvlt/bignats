@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/Masterminds/semver/v3"
+	"github.com/clmvlt/bignats/internal/version"
 	"github.com/gofiber/fiber/v2"
-	"github.com/nats-nui/nui/internal/version"
 	"net/http"
 )
 
@@ -31,9 +31,12 @@ func (a *App) handleAbout(c *fiber.Ctx) error {
 
 func checkForUpdates(ctx context.Context) (string, string, bool, error) {
 	current := version.Get()
-	latest, err := detectLatest(ctx, "nats-nui/nui")
+	latest, err := detectLatest(ctx, "clmvlt/bignats")
 	if err != nil {
 		return current, "", false, err
+	}
+	if latest == "" || current == "" {
+		return current, latest, false, nil
 	}
 	shouldUpdate, err := less(current, latest)
 
@@ -56,6 +59,10 @@ func detectLatest(ctx context.Context, repoSlug string) (string, error) {
 	}
 	defer resp.Body.Close()
 
+	// no release published yet
+	if resp.StatusCode == http.StatusNotFound {
+		return "", nil
+	}
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("unexpected status: %s", resp.Status)
 	}

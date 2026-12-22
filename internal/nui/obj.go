@@ -1,6 +1,7 @@
 package nui
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -48,12 +49,12 @@ func (a *App) HandleIndexObjStores(c *fiber.Ctx) error {
 		return err
 	}
 	objLister := js.ObjectStores(c.Context())
-	var statuses []ObjStoreState
+	statuses := make([]ObjStoreState, 0)
 	for status := range objLister.Status() {
-		if objLister.Error() != nil {
-			return a.logAndFiberError(c, err, 500)
-		}
 		statuses = append(statuses, a.NewObjectStoreState(status))
+	}
+	if err := objLister.Error(); err != nil {
+		return a.logAndFiberError(c, err, 500)
 	}
 	return c.JSON(statuses)
 }
@@ -151,8 +152,11 @@ func (a *App) HandleListObjInfos(c *fiber.Ctx) error {
 		opts = append(opts, jetstream.ListObjectsShowDeleted())
 	}
 	objInfos, err := os.List(c.Context(), opts...)
+	if errors.Is(err, jetstream.ErrNoObjectsFound) {
+		return c.JSON([]*jetstream.ObjectInfo{})
+	}
 	if err != nil {
-		a.logAndFiberError(c, err, 500)
+		return a.logAndFiberError(c, err, 500)
 	}
 	return c.JSON(objInfos)
 }

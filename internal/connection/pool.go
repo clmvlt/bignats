@@ -1,7 +1,6 @@
 package connection
 
 import (
-	"errors"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nkeys"
 	"sync"
@@ -17,18 +16,34 @@ type Pool[T Conn] interface {
 	Purge()
 }
 
+// ConnPool keeps one live connection per stored connection.
+// Connecting can take seconds on an unreachable server, so it happens under the
+// lock of that connection only: the others stay usable meanwhile.
 type ConnPool[T Conn] struct {
-	m     sync.Mutex
-	conns map[string]T
-	repo  ConnRepo
-	build func(connection *Connection) (T, error)
+	m       sync.Mutex
+	entries map[string]*poolEntry[T]
+	repo    ConnRepo
+	build   func(connection *Connection) (T, error)
+}
+
+type poolEntry[T Conn] struct {
+	m    sync.Mutex
+	conn T
+	live bool
+}
+
+func (e *poolEntry[T]) close() {
+	if e.live {
+		e.conn.Close()
+		e.live = false
+	}
 }
 
 func NewConnPool[T Conn](repo ConnRepo, builder ConnBuilder[T]) *ConnPool[T] {
 	return &ConnPool[T]{
-		conns: make(map[string]T),
-		repo:  repo,
-		build: builder,
+		entries: make(map[string]*poolEntry[T]),
+		repo:    repo,
+		build:   builder,
 	}
 }
 
@@ -36,50 +51,70 @@ func NewNatsConnPool(repo ConnRepo) *ConnPool[*NatsConn] {
 	return NewConnPool[*NatsConn](repo, NatsBuilder)
 }
 
-func (p *ConnPool[T]) Get(id string) (T, error) {
+func (p *ConnPool[T]) entry(id string) *poolEntry[T] {
 	p.m.Lock()
 	defer p.m.Unlock()
-	if t, ok := p.conns[id]; !ok {
-		err := p.refreshLocked(id)
-		if err != nil {
-			return t, err
+	e, ok := p.entries[id]
+	if !ok {
+		e = &poolEntry[T]{}
+		p.entries[id] = e
+	}
+	return e
+}
+
+func (p *ConnPool[T]) Get(id string) (T, error) {
+	e := p.entry(id)
+	e.m.Lock()
+	defer e.m.Unlock()
+	if !e.live {
+		if err := p.connect(id, e); err != nil {
+			var none T
+			return none, err
 		}
 	}
-	c, ok := p.conns[id]
-	if ok {
-		return c, nil
-	}
-	return c, errors.New("cannot find connection in pool")
+	return e.conn, nil
 }
 
 func (p *ConnPool[T]) Refresh(id string) error {
-	p.m.Lock()
-	defer p.m.Unlock()
-	return p.refreshLocked(id)
+	e := p.entry(id)
+	e.m.Lock()
+	defer e.m.Unlock()
+	return p.connect(id, e)
 }
 
+// Purge closes the connections that are no longer stored.
 func (p *ConnPool[T]) Purge() {
-	for k, c := range p.conns {
-		if _, err := p.repo.GetById(k); err != nil {
-			c.Close()
-			delete(p.conns, k)
+	p.m.Lock()
+	removed := make([]*poolEntry[T], 0)
+	for id, e := range p.entries {
+		if _, err := p.repo.GetById(id); err != nil {
+			removed = append(removed, e)
+			delete(p.entries, id)
 		}
+	}
+	p.m.Unlock()
+	for _, e := range removed {
+		// one still connecting is closed once done, without holding up the caller
+		go func() {
+			e.m.Lock()
+			defer e.m.Unlock()
+			e.close()
+		}()
 	}
 }
 
-func (p *ConnPool[T]) refreshLocked(id string) error {
+// connect replaces the connection of e, whose lock must be held.
+func (p *ConnPool[T]) connect(id string, e *poolEntry[T]) error {
 	c, err := p.repo.GetById(id)
 	if err != nil {
 		return err
 	}
-	if currentConn, ok := p.conns[id]; ok {
-		currentConn.Close()
-	}
+	e.close()
 	conn, err := p.build(c)
 	if err != nil {
 		return err
 	}
-	p.conns[id] = conn
+	e.conn, e.live = conn, true
 	return nil
 }
 

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/nats-nui/nui/pkg/logging"
+	"github.com/clmvlt/bignats/pkg/logging"
 	"os"
 	"strings"
 )

@@ -3,7 +3,7 @@ package metrics
 import (
 	"context"
 	"fmt"
-	"github.com/nats-nui/nui/pkg/testserver"
+	"github.com/clmvlt/bignats/pkg/testserver"
 	"testing"
 	"time"
 

@@ -1,7 +1,7 @@
 package app
 
 import (
-	"github.com/nats-nui/nui/pkg/logging"
+	"github.com/clmvlt/bignats/pkg/logging"
 )
 
 type AppOption func(a *App)
@@ -55,5 +55,13 @@ func WithCddlSchemasPath(path string) AppOption {
 func WithNatsCliContexts(paths []string) AppOption {
 	return func(a *App) {
 		a.natsCliContextDirs = paths
+	}
+}
+
+// WithHost sets the interface the API listens on. The API exposes the stored
+// NATS credentials, so it stays on the loopback interface unless told otherwise.
+func WithHost(host string) AppOption {
+	return func(a *App) {
+		a.serverHost = host
 	}
 }

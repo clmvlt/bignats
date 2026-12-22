@@ -2,8 +2,8 @@ package ospaths
 
 import "github.com/adrg/xdg"
 
-const APPNAME = "nui-app"
-const DBPATH = APPNAME + "/databases/nui"
+const APPNAME = "bignats"
+const DBPATH = APPNAME + "/databases/bignats"
 const PROTOSCHEMASPATH = APPNAME + "/protoschemas/default"
 const CDDLSCHEMASPATH = APPNAME + "/cddlschemas/default"
 const LOGSPATH = APPNAME + "/logs/logs.log"

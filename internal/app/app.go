@@ -5,8 +5,8 @@ import (
 	"errors"
 	"os"
 
-	"github.com/nats-nui/nui/internal/nui"
-	"github.com/nats-nui/nui/pkg/logging"
+	"github.com/clmvlt/bignats/internal/nui"
+	"github.com/clmvlt/bignats/pkg/logging"
 )
 
 // App struct
@@ -18,6 +18,7 @@ type App struct {
 	dbPath             string
 	protoschemasPath   string
 	cddlschemasPath    string
+	serverHost         string
 	serverPort         string
 	natsCliContextDirs []string
 }
@@ -31,7 +32,8 @@ func NewApp(opts ...AppOption) (*App, error) {
 		dbPath:           ":memory:",
 		protoschemasPath: "",
 		cddlschemasPath:  "",
-		serverPort:       "31311",
+		serverHost:       "127.0.0.1",
+		serverPort:       "31411",
 	}
 	for _, o := range opts {
 		o(app)
@@ -50,7 +52,7 @@ func NewApp(opts ...AppOption) (*App, error) {
 func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
 
-	a.l.Info("Starting nui app...")
+	a.l.Info("Starting bignats...")
 	a.l.Info("Version: " + a.version)
 	a.l.Info("database path: " + a.dbPath)
 
@@ -59,7 +61,7 @@ func (a *App) Startup(ctx context.Context) {
 		a.l.Error("fatal error setting up app nui service: " + err.Error())
 		os.Exit(1)
 	}
-	server := nui.NewServer(a.serverPort, nuiSvc, a.l, a.target == TargetDesktop)
+	server := nui.NewServer(a.serverHost, a.serverPort, nuiSvc, a.l, a.target == TargetDesktop)
 
 	if len(a.natsCliContextDirs) > 0 {
 		for _, path := range a.natsCliContextDirs {

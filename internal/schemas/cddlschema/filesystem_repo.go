@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nats-nui/nui/pkg/logging"
+	"github.com/clmvlt/bignats/pkg/logging"
 )
 
 // FileSystemCddlRepo implements CddlRepo using filesystem storage

@@ -43,3 +43,5 @@ protoschemas/*
 !protoschemas/.gitkeep
 cddlschemas/*
 !cddlschemas/.gitkeep
+logs.log
+frontend/wailsjs

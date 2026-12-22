@@ -3,13 +3,13 @@ package nui
 import (
 	"path/filepath"
 
-	"github.com/nats-nui/nui/internal/connection"
-	"github.com/nats-nui/nui/internal/metrics"
-	"github.com/nats-nui/nui/internal/schemas/cddlschema"
-	"github.com/nats-nui/nui/internal/schemas/protoschema"
-	"github.com/nats-nui/nui/internal/ws"
-	"github.com/nats-nui/nui/pkg/clicontext"
-	"github.com/nats-nui/nui/pkg/logging"
+	"github.com/clmvlt/bignats/internal/connection"
+	"github.com/clmvlt/bignats/internal/metrics"
+	"github.com/clmvlt/bignats/internal/schemas/cddlschema"
+	"github.com/clmvlt/bignats/internal/schemas/protoschema"
+	"github.com/clmvlt/bignats/internal/ws"
+	"github.com/clmvlt/bignats/pkg/clicontext"
+	"github.com/clmvlt/bignats/pkg/logging"
 )
 
 type Nui struct {

@@ -1,7 +1,7 @@
 package connection
 
 import (
-	docstore "github.com/nats-nui/nui/pkg/storage"
+	docstore "github.com/clmvlt/bignats/pkg/storage"
 	"github.com/stretchr/testify/require"
 	"testing"
 )

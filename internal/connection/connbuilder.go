@@ -23,7 +23,7 @@ func NatsBuilder(connection *Connection) (*NatsConn, error) {
 }
 
 func appendConnectionNameOption(connection *Connection, options []nats.Option) []nats.Option {
-	return append(options, nats.Name(CONNECTION_NAME_NUI_PREFIX+connection.Name))
+	return append(options, nats.Name(CONNECTION_NAME_PREFIX+connection.Name))
 }
 
 func appendAuthOption(connection *Connection, options []nats.Option) []nats.Option {

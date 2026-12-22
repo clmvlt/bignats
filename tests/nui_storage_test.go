@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/clmvlt/bignats/internal/connection"
+	"github.com/clmvlt/bignats/internal/nui"
+	docstore "github.com/clmvlt/bignats/pkg/storage"
 	"github.com/dgraph-io/badger/v4"
-	"github.com/nats-nui/nui/internal/connection"
-	"github.com/nats-nui/nui/internal/nui"
-	docstore "github.com/nats-nui/nui/pkg/storage"
 	c "github.com/ostafen/clover/v2"
 	badgerstore "github.com/ostafen/clover/v2/store/badger"
 )

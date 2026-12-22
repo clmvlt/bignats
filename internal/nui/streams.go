@@ -1,11 +1,14 @@
 package nui
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"github.com/clmvlt/bignats/internal/ws"
 	"github.com/gofiber/fiber/v2"
 	"github.com/nats-io/nats.go/jetstream"
-	"github.com/nats-nui/nui/internal/ws"
 	"strconv"
 	"strings"
 	"time"
@@ -118,6 +121,49 @@ func (a *App) HandleDeleteStream(c *fiber.Ctx) error {
 	return c.SendStatus(200)
 }
 
+type purgeRequest struct {
+	Seq     *uint64 `json:"seq"`
+	Keep    *uint64 `json:"keep"`
+	Subject *string `json:"subject"`
+}
+
+// parsePurgeOptions refuses anything it does not understand: an option that is
+// silently dropped widens the purge, up to the whole stream.
+func parsePurgeOptions(body []byte) ([]jetstream.StreamPurgeOpt, error) {
+	var options []jetstream.StreamPurgeOpt
+	if len(bytes.TrimSpace(body)) == 0 {
+		return options, nil
+	}
+	req := purgeRequest{}
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&req); err != nil {
+		return nil, err
+	}
+	if req.Seq != nil && req.Keep != nil {
+		return nil, errors.New("seq and keep cannot be used together")
+	}
+	if req.Seq != nil {
+		if *req.Seq == 0 {
+			return nil, errors.New("seq must be greater than 0")
+		}
+		options = append(options, jetstream.WithPurgeSequence(*req.Seq))
+	}
+	if req.Keep != nil {
+		if *req.Keep == 0 {
+			return nil, errors.New("keep must be greater than 0")
+		}
+		options = append(options, jetstream.WithPurgeKeep(*req.Keep))
+	}
+	if req.Subject != nil {
+		if *req.Subject == "" {
+			return nil, errors.New("subject cannot be empty")
+		}
+		options = append(options, jetstream.WithPurgeSubject(*req.Subject))
+	}
+	return options, nil
+}
+
 func (a *App) HandlePurgeStream(c *fiber.Ctx) error {
 	js, ok, err := a.jsOrFail(c)
 	if !ok {
@@ -131,31 +177,9 @@ func (a *App) HandlePurgeStream(c *fiber.Ctx) error {
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
-	var options []jetstream.StreamPurgeOpt
-	reqOptions := &map[string]any{}
-
-	err = c.BodyParser(&reqOptions)
+	options, err := parsePurgeOptions(c.Body())
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
-	}
-
-	if reqOptions != nil {
-		for key, value := range *reqOptions {
-			switch key {
-			case "seq":
-				if val, ok := value.(float64); ok && val >= 1 {
-					options = append(options, jetstream.WithPurgeSequence(uint64(val)))
-				}
-			case "keep":
-				if val, ok := value.(float64); ok && val >= 1 {
-					options = append(options, jetstream.WithPurgeKeep(uint64(val)))
-				}
-			case "subject":
-				if val, ok := value.(string); ok && val != "" {
-					options = append(options, jetstream.WithPurgeSubject(val))
-				}
-			}
-		}
 	}
 	err = stream.Purge(c.Context(), options...)
 	if err != nil {
@@ -454,14 +478,14 @@ func (a *App) HandleDeleteStreamMessage(c *fiber.Ctx) error {
 	if err != nil {
 		return a.logAndFiberError(c, err, 500)
 	}
-	seq, err := strconv.Atoi(c.Params("seq"))
+	seq, err := strconv.ParseUint(c.Params("seq"), 10, 64)
 	if err != nil {
 		return a.logAndFiberError(c, err, 422)
 	}
-	if seq <= 0 {
+	if seq == 0 {
 		return c.Status(422).JSON("seq must be greater than 0")
 	}
-	err = stream.DeleteMsg(c.Context(), uint64(seq))
+	err = stream.DeleteMsg(c.Context(), seq)
 	if err != nil {
 		if errors.Is(err, jetstream.ErrMsgNotFound) {
 			return c.Status(404).JSON("message not found")
@@ -469,4 +493,46 @@ func (a *App) HandleDeleteStreamMessage(c *fiber.Ctx) error {
 		return a.logAndFiberError(c, err, 500)
 	}
 	return c.SendStatus(200)
+}
+
+// maxDeleteBatch bounds one request; the server deletes messages one at a time.
+const maxDeleteBatch = 1000
+
+type deleteMessagesRequest struct {
+	Seqs []uint64 `json:"seqs"`
+}
+
+type deleteMessageFailure struct {
+	Seq   uint64 `json:"seq"`
+	Error string `json:"error"`
+}
+
+type deleteMessagesResponse struct {
+	Deleted []uint64               `json:"deleted"`
+	Failed  []deleteMessageFailure `json:"failed"`
+}
+
+// HandleDeleteStreamMessages deletes several messages and reports the outcome
+// of each: one failure does not hide what has already been deleted.
+func (a *App) HandleDeleteStreamMessages(c *fiber.Ctx) error {
+	req := deleteMessagesRequest{}
+	if err := c.BodyParser(&req); err != nil {
+		return a.logAndFiberError(c, err, 422)
+	}
+	if len(req.Seqs) == 0 || len(req.Seqs) > maxDeleteBatch {
+		return a.logAndFiberError(c, fmt.Errorf("seqs must hold between 1 and %d sequences", maxDeleteBatch), 422)
+	}
+	stream, ok, err := a.streamOrFail(c, c.Params("stream_name"))
+	if !ok {
+		return err
+	}
+	res := deleteMessagesResponse{Deleted: []uint64{}, Failed: []deleteMessageFailure{}}
+	for _, seq := range req.Seqs {
+		if err := stream.DeleteMsg(c.Context(), seq); err != nil {
+			res.Failed = append(res.Failed, deleteMessageFailure{Seq: seq, Error: err.Error()})
+			continue
+		}
+		res.Deleted = append(res.Deleted, seq)
+	}
+	return c.JSON(res)
 }

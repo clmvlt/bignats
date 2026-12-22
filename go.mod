@@ -1,4 +1,4 @@
-module github.com/nats-nui/nui
+module github.com/clmvlt/bignats
 
 go 1.25.0
 

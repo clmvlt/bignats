@@ -3,9 +3,9 @@ package nui
 import (
 	"context"
 	"errors"
+	"github.com/clmvlt/bignats/internal/ws"
 	"github.com/gofiber/contrib/websocket"
 	"github.com/google/uuid"
-	"github.com/nats-nui/nui/internal/ws"
 )
 
 func (a *App) HandleWsSub(c *websocket.Conn) {

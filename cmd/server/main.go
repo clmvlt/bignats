@@ -7,11 +7,11 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/clmvlt/bignats/internal/app"
+	"github.com/clmvlt/bignats/internal/version"
+	"github.com/clmvlt/bignats/pkg/clicontext"
+	"github.com/clmvlt/bignats/pkg/logging"
 	"github.com/gofiber/fiber/v2/log"
-	"github.com/nats-nui/nui/internal/app"
-	"github.com/nats-nui/nui/internal/version"
-	"github.com/nats-nui/nui/pkg/clicontext"
-	"github.com/nats-nui/nui/pkg/logging"
 )
 
 var Version string
@@ -27,6 +27,8 @@ func main() {
 	cddlSchemasPath := flag.String("cddl-schemas-path", "./cddlschemas/default", "path to the CDDL schemas directory")
 	cliContextsStr := flag.String("nats-cli-contexts", "./clicontexts", "path to the CLI contexts dirs to load at startup. Multiple paths can be separated by a comma.")
 
+	host := flag.String("host", "127.0.0.1", "interface to listen on. Anyone reaching it can read the stored NATS credentials.")
+
 	flag.Parse()
 	logger, err := logging.NewSlogger(*logLevel, *logOutput)
 	if err != nil {
@@ -39,6 +41,7 @@ func main() {
 	webApp, err := app.NewApp(
 		app.WithTarget(app.TargetWeb),
 		app.WithVersion(Version),
+		app.WithHost(*host),
 		app.WithDb(*dbPath),
 		app.WithProtoSchemasPath(*protoSchemasPath),
 		app.WithCddlSchemasPath(*cddlSchemasPath),

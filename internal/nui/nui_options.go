@@ -3,9 +3,9 @@ package nui
 import (
 	"errors"
 
-	"github.com/nats-nui/nui/internal/connection"
-	"github.com/nats-nui/nui/pkg/logging"
-	docstore "github.com/nats-nui/nui/pkg/storage"
+	"github.com/clmvlt/bignats/internal/connection"
+	"github.com/clmvlt/bignats/pkg/logging"
+	docstore "github.com/clmvlt/bignats/pkg/storage"
 )
 
 const defaultDBPath = ":memory:"
